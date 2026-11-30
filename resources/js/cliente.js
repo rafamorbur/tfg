@@ -130,8 +130,69 @@ document.addEventListener("DOMContentLoaded", function () {
     btnCerrarModalEditar.addEventListener("click", cerrarModalEditar);
     btnCancelarModalEditar.addEventListener("click", cerrarModalEditar);
 
+    /**
+     * LOGICA PARA EDITAR UNA RESERVA
+     */
+    //seleccionamos los elementos del html
+    let modalEditarReservaCliente = document.getElementById(
+        "modal-editar-reserva-cliente",
+    );
+    let btnCerrarReservaCliente = document.getElementById(
+        "btn-cerrar-modal-reserva-cliente",
+    );
+    let btnCancelarReservaCliente = document.getElementById(
+        "btn-cancelar-modal-reserva-cliente",
+    );
+    let formEditarReservaCliente = document.getElementById(
+        "form-editar-reserva-cliente",
+    );
+    //habrá un botón editar por cada reserva
+    let botonesEditarReservaCliente = document.querySelectorAll(
+        ".btn-editar-reserva-cliente",
+    );
+
+    //comnprobamos que el modal existe.
+    if (modalEditarReservaCliente) {
+        // Recorremos todos los botones editar con un bucle
+        botonesEditarReservaCliente.forEach((btn) => {
+            btn.addEventListener("click", function () {
+                //obtenemos todos los datos data al hacer click en el botón
+                let id = this.getAttribute("data-id");
+                let entrada = this.getAttribute("data-entrada");
+                let salida = this.getAttribute("data-salida");
+                let embarcacion = this.getAttribute("data-embarcacion");
+
+                // con estos datos rellenamos los campos del formulario dentro del modal
+                document.getElementById("edit-cliente-entrada").value = entrada;
+                document.getElementById("edit-cliente-salida").value = salida;
+                document.getElementById("edit-cliente-embarcacion").value =
+                    embarcacion;
+
+                //Cambiamos la URL del formulario para que apunte al ID de esta reserva
+                formEditarReservaCliente.action = `/mi-panel/reserva/${id}/editar`;
+                document.getElementById("edit-reserva-action-url").value =
+                    formEditarReservaCliente.action;
+
+                // Mostramos el modal quitando la clase hidden
+                modalEditarReservaCliente.classList.remove("hidden");
+            });
+        });
+
+        // Para cerrar el modalcon el botón cancelar o pulsando en la X
+        if (btnCerrarReservaCliente) {
+            btnCerrarReservaCliente.addEventListener("click", () => {
+                modalEditarReservaCliente.classList.add("hidden");
+            });
+        }
+        if (btnCancelarReservaCliente) {
+            btnCancelarReservaCliente.addEventListener("click", () => {
+                modalEditarReservaCliente.classList.add("hidden");
+            });
+        }
+    }
+
     /*************************************************
-     * LOGICA PARA CONFIRMAR ACCIONES DESTRUCTIVAS (CANCELAR RESERVA Y ELIMINAR BARCO)
+     * LOGICA PARA CONFIRMAR ACCIONES (CANCELAR RESERVA Y ELIMINAR BARCO)
      *****************************************************/
     // Seleccionamos todos los formularios de cancelar reserva
     //habrá tantos formularios como reservas pendientes de cancelar

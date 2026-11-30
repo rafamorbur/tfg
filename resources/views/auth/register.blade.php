@@ -58,7 +58,7 @@
             <!-- Número de documento -->
             <div>
                 <x-input-label for="numero_documento" :value="__('DNI / NIE / Pasaporte')" />
-                <x-text-input id="numero_documento" class="block mt-1 w-full" type="text" name="numero_documento" :value="old('numero_documento')" required />
+                    <x-text-input id="numero_documento" class="block mt-1 w-full" type="text" name="numero_documento" :value="old('numero_documento')" required minlength="9" placeholder="Ej: 12345678Z o X1234567L" />
                 <x-input-error :messages="$errors->get('numero_documento')" class="mt-2" />
             </div>
 

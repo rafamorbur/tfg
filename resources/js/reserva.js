@@ -1,12 +1,17 @@
 document.addEventListener("DOMContentLoaded", function () {
     // Procedemos a la selección de los elementos del DOM
     let tarifaBase = window.tarifaBaseReserva || 0;
-    let limitesAmarre = window.limitesAmarre || { eslora: 999, manga: 999, calado: 999 };
+    let limitesAmarre = window.limitesAmarre || {
+        eslora: 999,
+        manga: 999,
+        calado: 999,
+    };
 
     let inputEntrada = document.getElementById("fecha_entrada");
     let inputSalida = document.getElementById("fecha_salida");
     let selectBarco = document.getElementById("id_embarcacion");
-    let serviciosSeleccionados = document.querySelectorAll(".servicio-checkbox");
+    let serviciosSeleccionados =
+        document.querySelectorAll(".servicio-checkbox");
     let checkTerminos = document.getElementById("acepto_terminos");
     let btnConfirmar = document.getElementById("btn-confirmar");
 
@@ -55,11 +60,10 @@ document.addEventListener("DOMContentLoaded", function () {
         if (dimCalado) dimCalado.innerText = calado;
 
         // Comprobamos si las medidas caben en los límites máximos del amarre
-        let esCompatible = (
+        let esCompatible =
             eslora <= limitesAmarre.eslora &&
             manga <= limitesAmarre.manga &&
-            calado <= limitesAmarre.calado
-        );
+            calado <= limitesAmarre.calado;
 
         if (esCompatible) {
             if (msgBarcoValido) msgBarcoValido.classList.remove("hidden");
@@ -80,7 +84,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (inputEntrada.value && inputSalida.value) {
             let fecha1 = new Date(inputEntrada.value + "T00:00:00");
             let fecha2 = new Date(inputSalida.value + "T00:00:00");
-            
+
             // La resta de las fechas en JS es en milisegundos
             let diferenciaTiempo = fecha2 - fecha1;
             // Convertimos de milisegundos a días
@@ -93,7 +97,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 let txtFechas = document.getElementById("texto-fechas");
                 if (msgFechas && txtFechas) {
                     msgFechas.classList.remove("hidden");
-                    txtFechas.innerText = `Fechas válidas: salida posterior a la llegada · ${dias} ${dias === 1 ? 'noche disponible' : 'noches disponibles'}.`;
+                    txtFechas.innerText = `Fechas válidas: salida posterior a la llegada · ${dias} ${dias === 1 ? "noche disponible" : "noches disponibles"}.`;
                 }
 
                 // Formateamos las fechas para la pastilla del resumen (ej: 22 – 25 oct 2026)
@@ -111,7 +115,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
 
                 // Desglosamos el texto del amarre con el multiplicador de noches
-                let labelAmarre = document.getElementById("resumen-amarre-label");
+                let labelAmarre = document.getElementById(
+                    "resumen-amarre-label",
+                );
                 if (labelAmarre) {
                     labelAmarre.innerText = `Amarre · ${formatearEuros(tarifaBase)} × ${dias} ${dias === 1 ? "noche" : "noches"}`;
                 }
@@ -122,7 +128,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 let boxFechas = document.getElementById("resumen-fechas-box");
                 if (boxFechas) boxFechas.classList.add("hidden");
 
-                let labelAmarre = document.getElementById("resumen-amarre-label");
+                let labelAmarre = document.getElementById(
+                    "resumen-amarre-label",
+                );
                 if (labelAmarre) {
                     labelAmarre.innerText = `Amarre · ${formatearEuros(tarifaBase)} × 0 noches`;
                 }
@@ -143,7 +151,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // Procedemos a calcular el coste del amarre
         let costeAmarre = dias * tarifaBase;
-        document.getElementById("resumen-amarre").innerText = formatearEuros(costeAmarre);
+        document.getElementById("resumen-amarre").innerText =
+            formatearEuros(costeAmarre);
 
         // Procedemos a calcular el coste de los servicios
         let costeServicios = 0;
@@ -153,19 +162,24 @@ document.addEventListener("DOMContentLoaded", function () {
         for (let servicioSeleccionado of serviciosSeleccionados) {
             // Comprobamos uno a uno si ha sido seleccionado
             if (servicioSeleccionado.checked) {
-                let precio = parseFloat(servicioSeleccionado.getAttribute("data-precio") || 0);
+                let precio = parseFloat(
+                    servicioSeleccionado.getAttribute("data-precio") || 0,
+                );
                 let nombre = servicioSeleccionado.getAttribute("data-nombre");
-                let tipo = servicioSeleccionado.getAttribute("data-tipo") || "noche";
+                let tipo =
+                    servicioSeleccionado.getAttribute("data-tipo") || "noche";
 
                 // Si es por noche multiplicamos por días (o 1 si aún no ha seleccionado fechas)
-                let multiplicador = tipo === "estancia" ? 1 : (dias > 0 ? dias : 1);
+                let multiplicador =
+                    tipo === "estancia" ? 1 : dias > 0 ? dias : 1;
                 let subtotalServicio = precio * multiplicador;
                 costeServicios += subtotalServicio;
 
                 // Desglosamos el texto del servicio: Nombre · Precio € × N noches
-                let detalleCobro = tipo === "estancia"
-                    ? `(por estancia)`
-                    : `× ${multiplicador} ${multiplicador === 1 ? "noche" : "noches"}`;
+                let detalleCobro =
+                    tipo === "estancia"
+                        ? `(por estancia)`
+                        : `× ${multiplicador} ${multiplicador === 1 ? "noche" : "noches"}`;
 
                 htmlServicios += `
                     <div class="flex justify-between items-center text-xs text-slate-600">
@@ -177,26 +191,29 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         // Todos los div acumulados los pintamos de un solo golpe
-        document.getElementById("contenedor-servicios-resumen").innerHTML = htmlServicios;
+        document.getElementById("contenedor-servicios-resumen").innerHTML =
+            htmlServicios;
 
         // Procedemos a calcular el coste total con desglose de IVA (21%)
         let subtotal = costeAmarre + costeServicios;
         let iva = subtotal * 0.21;
         let total = subtotal + iva;
 
-        document.getElementById("resumen-subtotal").innerText = formatearEuros(subtotal);
+        document.getElementById("resumen-subtotal").innerText =
+            formatearEuros(subtotal);
         document.getElementById("resumen-iva").innerText = formatearEuros(iva);
-        document.getElementById("resumen-total").innerText = formatearEuros(total);
+        document.getElementById("resumen-total").innerText =
+            formatearEuros(total);
     }
 
     // Validar botón de envío y requisitos
     function validarBoton() {
         let barcoValido = validarEmbarcacion();
-        let fechasValidas = (
+        let fechasValidas =
             inputEntrada.value &&
             inputSalida.value &&
-            (new Date(inputSalida.value + "T00:00:00") > new Date(inputEntrada.value + "T00:00:00"))
-        );
+            new Date(inputSalida.value + "T00:00:00") >
+                new Date(inputEntrada.value + "T00:00:00");
 
         let mensajeListo = document.getElementById("mensaje-listo-confirmar");
 
@@ -229,6 +246,19 @@ document.addEventListener("DOMContentLoaded", function () {
 
     for (let servicioSeleccionado of serviciosSeleccionados) {
         servicioSeleccionado.addEventListener("change", calcularTotales);
+    }
+
+    // Evitar enviar un formulario si su action termina en /mi-panel
+    let formReserva = btnConfirmar ? btnConfirmar.closest("form") : null;
+    if (formReserva) {
+        formReserva.addEventListener("submit", function (event) {
+            if (
+                formReserva.action &&
+                formReserva.action.endsWith("/mi-panel")
+            ) {
+                event.preventDefault();
+            }
+        });
     }
 
     // Inicializar por si acaso hay datos precargados (old input de Laravel al regresar de error)

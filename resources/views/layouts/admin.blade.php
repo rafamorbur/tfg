@@ -2,11 +2,12 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Backoffice - PortMálaga</title>
     <!-- AÑADIMOS EL JS DEL ADMIN -->
     @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/admin.js'])
 </head>
-<body class="bg-slate-50 min-h-screen font-sans">
+<body class="bg-slate-50 min-h-screen font-sans" data-seccion-activa="{{ session('seccion_activa', '') }}">
 
     <!-- Cabecera Superior -->
     <header class="bg-slate-900 text-white p-4 flex justify-between items-center shadow-md">
@@ -45,6 +46,11 @@
                     Administración (Usuarios)
                 </button>
                 @endif
+
+                <!-- NUEVO BOTÓN DE INFORMES (Visible para Admin y Empleados) -->
+                <button id="btn-menu-informes" class="w-full text-left px-4 py-2 rounded-lg font-semibold transition text-slate-300 hover:bg-slate-700">
+                    Informes
+                </button>
             </nav>
         </aside>
 
@@ -56,6 +62,18 @@
                 <div class="max-w-6xl mx-auto bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-6 rounded-lg shadow-sm">
                     <p class="font-bold">¡Enhorabuena!</p>
                     <p>{{ session('success') }}</p>
+                </div>
+            @endif
+
+            <!-- Mensajes de error (validaciones o acciones denegadas) -->
+            @if ($errors->any())
+                <div class="max-w-6xl mx-auto bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded-lg shadow-sm">
+                    <p class="font-bold">Atención:</p>
+                    <ul class="list-disc list-inside text-sm mt-1">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
                 </div>
             @endif
 

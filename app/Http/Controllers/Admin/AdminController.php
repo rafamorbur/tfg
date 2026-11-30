@@ -8,28 +8,25 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\Reserva;
 use App\Models\Amarre; 
 use App\Models\User;
+use App\Models\Muelle;
+use Illuminate\Support\Facades\Validator;
 
 class AdminController extends Controller
 {   
-    //Método para mostrar las reservas
+        //Método para mostrar las reservas
     public function index()
     {
         $usuario = Auth::user();
 
         // Mostramos las RESERVAS PENDIENTES
-        //Primero verificamos el rol
         if ($usuario->id_rol == 3) {
-            // si es rol admin verá todas las reservas pendentes
             $reservasPendientes = Reserva::with(['usuario', 'embarcacion', 'amarre.muelle'])
                 ->where('estado', 'pendiente')
                 ->orderBy('fecha_entrada', 'asc')
                 ->get();
         } else {
-            // si es empleado solo verá las reservas de su muelle
             $reservasPendientes = Reserva::with(['usuario', 'embarcacion', 'amarre.muelle'])
                 ->where('estado', 'pendiente')
-                //de todas las reservas solo cogemos aquellas cuyo amarre asociado pertenezca
-                //al id_muelle del usuario logueado
                 ->whereRelation('amarre', 'id_muelle', $usuario->id_muelle)
                 ->orderBy('fecha_entrada', 'asc')
                 ->get();
@@ -37,13 +34,11 @@ class AdminController extends Controller
 
         // Mostramos el historial de reservas:
         if ($usuario->id_rol == 3) {
-            //si es admin verá todo el historial
             $reservasHistorial = Reserva::with(['usuario', 'embarcacion', 'amarre.muelle'])
                 ->whereIn('estado', ['confirmada', 'cancelada'])
                 ->orderBy('fecha_entrada', 'desc')
                 ->get();
         } else {
-            // Si es empleado solo verá el historial de su muelle
             $reservasHistorial = Reserva::with(['usuario', 'embarcacion', 'amarre.muelle'])
                 ->whereIn('estado', ['confirmada', 'cancelada'])
                 ->whereRelation('amarre', 'id_muelle', $usuario->id_muelle)
@@ -54,21 +49,40 @@ class AdminController extends Controller
         //Amarres
         if ($usuario->id_rol == 3) {
             $amarres = Amarre::with('muelle')->orderBy('id_muelle')->orderBy('numero')->get();
-            
-            // si es admin cargamos todos los usuarios
             $usuarios = User::orderBy('id_rol', 'asc')->get();
         } else {
             $amarres = Amarre::where('id_muelle', $usuario->id_muelle)
                 ->with('muelle')
                 ->orderBy('numero')
                 ->get();
-                
-            // Si es empleado, no ve la lista de usuarios
             $usuarios = [];
         }
 
-        // enivamos las 4 variables a una única vista
-        return view('admin.backoffice', compact('reservasPendientes', 'reservasHistorial', 'amarres', 'usuarios'));
+        // Cargamos los muelles activos
+        $muelles = Muelle::where('activo', true)->orderBy('nombre')->get();
+
+        // Valores por defecto para el informe (para que la vista no falle al cargar)
+        $fecha_inicio = date('Y-m-01');
+        $fecha_fin = date('Y-m-t');
+        $totalReservas = 0;
+        $ingresosTotales = 0;
+        $ingresosServicios = 0;
+        $desgloseServicios = [];
+
+        // Enviamos TODAS las variables a la vista
+        return view('admin.backoffice', compact(
+            'reservasPendientes', 
+            'reservasHistorial', 
+            'amarres', 
+            'usuarios', 
+            'muelles',
+            'fecha_inicio', 
+            'fecha_fin', 
+            'totalReservas', 
+            'ingresosTotales', 
+            'ingresosServicios', 
+            'desgloseServicios'
+        ));
     }
 
     
@@ -128,6 +142,18 @@ class AdminController extends Controller
             return back()->withErrors(['error' => 'No tienes permiso para modificar amarres de otro muelle.']);
         }
 
+        if ($request->estado === 'mantenimiento') {
+            $tieneReservasActivas = Reserva::where('id_amarre', $id)
+                ->whereIn('estado', ['pendiente', 'confirmada'])
+                ->exists();
+
+            if ($tieneReservasActivas) {
+                return back()->withErrors([
+                    'error' => "No se puede poner en mantenimiento el amarre {$amarre->numero} porque tiene reservas activas pendientes o confirmadas."
+                ]);
+            }
+        }
+
         //actualizamos el estado
         $amarre->update(['estado' => $request->estado]);
 
@@ -139,8 +165,10 @@ class AdminController extends Controller
     public function actualizarRol(Request $request, $id)
     {
         // Comprobamos que es Admin (Rol 3)
-        if (Auth::user()->id_rol !== 3) {
-            return back()->withErrors(['error' => 'Solo el administrador puede cambiar roles.']);
+        // el middleware verificar.rol:3 ya bloquea,
+        // pero validamos también aquí por si se modifica la configuración de rutas
+        if ((int) Auth::user()->id_rol !== 3) {
+            abort(403, 'Solo el administrador puede cambiar roles.');
         }
 
         //validamos que el rol sea uno de los permitidos (1=cliente, 2=empleado, 3=admin)
@@ -160,15 +188,21 @@ class AdminController extends Controller
         $usuario->update(['id_rol' => $request->id_rol]);
 
         //devolvemos mensaje de éxito
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => "El rol de {$usuario->nombre} ha sido actualizado."
+            ], 200);
+        }
+
         return back()->with('success', "El rol de {$usuario->nombre} ha sido actualizado.");
     }
 
     //método para activar/desactivar un usuario
-    public function cambiarEstadoUsuario($id)
+    public function cambiarEstadoUsuario(Request $request, $id)
     {
-        //Comprobamos que es Admin (Rol 3)
-        if (Auth::user()->id_rol !== 3) {
-            return back()->withErrors(['error' => 'Solo el administrador puede cambiar el estado de los usuarios.']);
+        // Comprobamos que es Admin (Rol 3)
+        if ((int) Auth::user()->id_rol !== 3) {
+            abort(403, 'Solo el administrador puede cambiar el estado de los usuarios.');
         }
 
         //recuperamos el usuario
@@ -186,6 +220,343 @@ class AdminController extends Controller
         $estado = $usuario->activo ? 'activado' : 'desactivado';
         
         //devolvemos mensaje de éxito
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => "El usuario {$usuario->nombre} ha sido {$estado}."
+            ], 200);
+        }
+
         return back()->with('success', "El usuario {$usuario->nombre} ha sido {$estado}.");
     }
+
+    //****************************************************
+    // Método para dar de alta un nuevo amarre (Solo Admin)
+    //****************************************************
+    public function storeAmarre(Request $request)
+    {   
+        //recibmos los datos a traves del formulario y validamos
+        $validator = Validator::make($request->all(), [
+            'id_muelle' => 'required|exists:muelle,id_muelle',
+            'numero' => 'required|string|max:20',
+            'eslora_max' => 'required|numeric|gt:0|max:999.99',
+            'manga_max' => 'required|numeric|gt:0|max:999.99',
+            'calado_max' => 'required|numeric|gt:0|max:999.99',
+            'tarifa_base' => 'required|numeric|min:0',
+            'estado' => 'required|in:disponible,ocupado,mantenimiento',
+            'observaciones' => 'nullable|string|max:1000',
+        ], [
+            //generamos un error personalizado
+            'id_muelle.required' => 'Debes seleccionar el muelle al que pertenece el amarre.',
+            'id_muelle.exists' => 'El muelle seleccionado no es válido.',
+            'numero.required' => 'El número o código del amarre es obligatorio.',
+            'eslora_max.required' => 'La eslora máxima es obligatoria.',
+            'eslora_max.gt' => 'La eslora máxima debe ser superior a 0.',
+            'manga_max.required' => 'La manga máxima es obligatoria.',
+            'manga_max.gt' => 'La manga máxima debe ser superior a 0.',
+            'calado_max.required' => 'El calado máximo es obligatorio.',
+            'calado_max.gt' => 'El calado máximo debe ser superior a 0.',
+            'tarifa_base.required' => 'La tarifa base diaria es obligatoria.',
+            'tarifa_base.min' => 'La tarifa base no puede ser negativa.',
+            'estado.required' => 'El estado inicial es obligatorio.',
+        ]);
+
+        //si la validación falla mostramos los errores
+        if ($validator->fails()) {
+            return back()->withErrors($validator)->withInput()->with('seccion_activa', 'amarres');
+        }
+
+        // Comprobamos manualmente que el número de amarre no exista en ese mismo muelle
+        $existeNumero = Amarre::where('id_muelle', $request->id_muelle)
+            ->where('numero', strtoupper(trim($request->numero)))
+            ->exists();
+        
+        //si existe retornamos al formulario con errores
+        if ($existeNumero) {
+            return back()->withErrors(['numero' => 'Ya existe un amarre con ese número en el muelle seleccionado.'])
+                ->withInput()
+                ->with('seccion_activa', 'amarres');
+        }
+
+        //si todo va bien creamos el amarre
+        $amarre = Amarre::create([
+            'id_muelle' => $request->id_muelle,
+            'numero' => strtoupper(trim($request->numero)),
+            'eslora_max' => $request->eslora_max,
+            'manga_max' => $request->manga_max,
+            'calado_max' => $request->calado_max,
+            'tarifa_base' => $request->tarifa_base,
+            'estado' => $request->estado,
+            'observaciones' => $request->observaciones,
+            'activo' => true,
+        ]);
+
+        return redirect()->route('admin.backoffice')
+            ->with('success', "Amarre {$amarre->numero} dado de alta con éxito.")
+            ->with('seccion_activa', 'amarres');
+    }
+
+    //****************************************************
+    // Método para modificar los datos y tarifa de un amarre (Solo Admin)
+    //****************************************************
+    public function modificarAmarre(Request $request, $id)
+    {
+        $amarre = Amarre::findOrFail($id);
+
+        $validator = Validator::make($request->all(), [
+            'id_muelle' => 'required|exists:muelle,id_muelle',
+            'numero' => 'required|string|max:20',
+            'eslora_max' => 'required|numeric|gt:0|max:999.99',
+            'manga_max' => 'required|numeric|gt:0|max:999.99',
+            'calado_max' => 'required|numeric|gt:0|max:999.99',
+            'tarifa_base' => 'required|numeric|min:0',
+            'estado' => 'required|in:disponible,ocupado,mantenimiento',
+            'activo' => 'required|in:0,1',
+            'observaciones' => 'nullable|string|max:1000',
+        ], [
+            'eslora_max.gt' => 'La eslora debe ser mayor que 0.',
+            'manga_max.gt' => 'La manga debe ser mayor que 0.',
+            'calado_max.gt' => 'El calado debe ser mayor que 0.',
+            'tarifa_base.min' => 'La tarifa base no puede ser negativa.',
+        ]);
+
+        if ($validator->fails()) {
+            return back()->withErrors($validator)->withInput()->with('seccion_activa', 'amarres');
+        }
+
+        // Comprobamos si el amarre tiene reservas activas (pendientes o confirmadas)
+        $tieneReservasActivas = Reserva::where('id_amarre', $id)
+            ->whereIn('estado', ['pendiente', 'confirmada'])
+            ->exists();
+
+        if ($tieneReservasActivas) {
+            // 1. No permitir ponerlo en mantenimiento con reservas activas
+            if ($request->estado === 'mantenimiento') {
+                return back()->withErrors([
+                    'estado' => "No se puede poner en mantenimiento el amarre {$amarre->numero} porque tiene reservas activas pendientes o confirmadas."
+                ])->withInput()->with('seccion_activa', 'amarres');
+            }
+
+            // no permitir desactivarlo con reservas activas
+            if ((int) $request->activo === 0) {
+                return back()->withErrors([
+                    'activo' => "No se puede desactivar el amarre {$amarre->numero} porque tiene reservas activas pendientes o confirmadas."
+                ])->withInput()->with('seccion_activa', 'amarres');
+            }
+
+            // No permitir reducir eslora, manga o calado máximos con reservas activas
+            if (
+                (float) $request->eslora_max < (float) $amarre->eslora_max ||
+                (float) $request->manga_max < (float) $amarre->manga_max ||
+                (float) $request->calado_max < (float) $amarre->calado_max
+            ) {
+                return back()->withErrors([
+                    'eslora_max' => "No se pueden reducir las dimensiones máximas del amarre {$amarre->numero} mientras tenga reservas activas."
+                ])->withInput()->with('seccion_activa', 'amarres');
+            }
+        }
+
+        // Comprobamos que el nuevo número no choque con otro amarre del mismo muelle
+        // (excluyendo el propio amarre que estamos editando)
+        $existeNumero = Amarre::where('id_muelle', $request->id_muelle)
+            ->where('numero', strtoupper(trim($request->numero)))
+            ->where('id_amarre', '!=', $id)
+            ->exists();
+
+        if ($existeNumero) {
+            return back()->withErrors(['numero' => 'Ya existe otro amarre con ese número en el muelle seleccionado.'])
+                ->withInput()
+                ->with('seccion_activa', 'amarres');
+        }
+
+        $amarre->update([
+            'id_muelle' => $request->id_muelle,
+            'numero' => strtoupper(trim($request->numero)),
+            'eslora_max' => $request->eslora_max,
+            'manga_max' => $request->manga_max,
+            'calado_max' => $request->calado_max,
+            'tarifa_base' => $request->tarifa_base,
+            'estado' => $request->estado,
+            'activo' => (bool) $request->activo,
+            'observaciones' => $request->observaciones,
+        ]);
+
+        return redirect()->route('admin.backoffice')
+            ->with('success', "Amarre {$amarre->numero} modificado con éxito.")
+            ->with('seccion_activa', 'amarres');
+    }
+
+    //****************************************************
+    // Método para dar de baja / eliminar un amarre (Solo Admin)
+    //****************************************************
+    public function eliminarAmarre($id)
+    {   
+        //recibmos el id del amarre y comprobamos que exista
+        $amarre = Amarre::findOrFail($id);
+
+        //Verificamos si tiene reservas activas (pendientes o confirmadas)
+        $tieneReservasActivas = Reserva::where('id_amarre', $id)
+            ->whereIn('estado', ['pendiente', 'confirmada'])
+            ->exists();
+        //en el caso de tener reservas activas    
+        if ($tieneReservasActivas) {
+            return back()->withErrors([
+                'error' => "No se puede dar de baja el amarre {$amarre->numero} porque tiene reservas activas pendientes o confirmadas."
+            ])->with('seccion_activa', 'amarres');
+        }
+
+        // Si tiene reservas históricas (canceladas/finalizadas), aplicamos baja lógica (activo = false)
+        // para no violar la integridad referencial de la BD (ON DELETE RESTRICT)
+        $tieneReservasHistoricas = Reserva::where('id_amarre', $id)->exists();
+
+        if ($tieneReservasHistoricas) {
+            $amarre->update([
+                'activo' => false,
+                'estado' => 'mantenimiento',
+            ]);
+
+            return redirect()->route('admin.backoffice')
+                ->with('success', "El amarre {$amarre->numero} tiene reservas históricas asociadas. Se ha dado de baja lógica (desactivado) para preservar los registros contables.")
+                ->with('seccion_activa', 'amarres');
+        }
+
+        // en el caso de no tener reservas se elimina físicamente de la base de datos
+        $numero = $amarre->numero;
+        $amarre->delete();
+
+        return redirect()->route('admin.backoffice')
+            ->with('success', "El amarre {$numero} ha sido eliminado definitivamente del sistema.")
+            ->with('seccion_activa', 'amarres');
+    }
+
+    //****************************************************
+    // Método para generar informes de reservas e ingresos
+    //****************************************************
+    public function informes(Request $request)
+    {
+        $usuario = Auth::user();
+
+        // para que la vista backoffice.blade.php no falle al intentar pintar las otras pestañas.
+        if ($usuario->id_rol == 3) {
+            $reservasPendientes = Reserva::with(['usuario', 'embarcacion', 'amarre.muelle'])
+                ->where('estado', 'pendiente')->orderBy('fecha_entrada', 'asc')->get();
+            $reservasHistorial = Reserva::with(['usuario', 'embarcacion', 'amarre.muelle'])
+                ->whereIn('estado', ['confirmada', 'cancelada'])->orderBy('fecha_entrada', 'desc')->get();
+            $amarres = Amarre::with('muelle')->orderBy('id_muelle')->orderBy('numero')->get();
+            $usuarios = User::orderBy('id_rol', 'asc')->get();
+        } else {
+            $reservasPendientes = Reserva::with(['usuario', 'embarcacion', 'amarre.muelle'])
+                ->where('estado', 'pendiente')->whereRelation('amarre', 'id_muelle', $usuario->id_muelle)
+                ->orderBy('fecha_entrada', 'asc')->get();
+            $reservasHistorial = Reserva::with(['usuario', 'embarcacion', 'amarre.muelle'])
+                ->whereIn('estado', ['confirmada', 'cancelada'])->whereRelation('amarre', 'id_muelle', $usuario->id_muelle)
+                ->orderBy('fecha_entrada', 'desc')->get();
+            $amarres = Amarre::where('id_muelle', $usuario->id_muelle)->with('muelle')->orderBy('numero')->get();
+            $usuarios = [];
+        }
+        $muelles = Muelle::where('activo', true)->orderBy('nombre')->get();
+
+
+          // guardamos las fechas elegidas por el usuario
+        // por defecto ponemos el mes actual por defecto
+        $fecha_inicio = $request->input('fecha_inicio', date('Y-m-01')); // Primer día del mes
+        $fecha_fin = $request->input('fecha_fin', date('Y-m-t'));      // Último día del mes
+
+        // hacemos la consulta base de reservas (solo las confirmadas)
+        $queryReservas = Reserva::with(['usuario', 'amarre.muelle', 'servicios'])
+            ->where('estado', 'confirmada')
+            ->whereBetween('fecha_entrada', [$fecha_inicio, $fecha_fin]);
+
+        // si se trata de un empleado (rol 2) filtramos las reservas de su muelle
+        if ($usuario->id_rol == 2) {
+            $queryReservas->whereRelation('amarre', 'id_muelle', $usuario->id_muelle);
+        }
+
+        // Ejecutamos la consulta
+        $reservas = $queryReservas->get();
+
+        // hacemo un calculo de los KPIs 
+        $totalReservas = $reservas->count();
+        $ingresosTotales = $reservas->sum('precio_total');
+
+        //Calculamos el desglose de servicios contratados
+        // Recorremos las reservas y agrupamos los servicios en un array
+        $desgloseServicios = [];
+        $ingresosServicios = 0;
+
+        foreach ($reservas as $reserva) {
+            foreach ($reserva->servicios as $servicio) {
+                $nombre = $servicio->nombre;
+                
+                if (!isset($desgloseServicios[$nombre])) {
+                    $desgloseServicios[$nombre] = [
+                        'cantidad' => 0,
+                        'total' => 0,
+                    ];
+                }
+                
+                // Sumamos la cantidad (si hay pivot usamos pivot->cantidad, si no, 1)
+                //con pivot accedemos a la tabla intermedia reserva_servicio.
+                $cantidad = $servicio->pivot->cantidad ?? 1;
+                $subtotal = $servicio->pivot->subtotal ?? 0;
+
+                $desgloseServicios[$nombre]['cantidad'] += $cantidad;
+                $desgloseServicios[$nombre]['total'] += $subtotal;
+                $ingresosServicios += $subtotal;
+            }
+        }
+
+        // Devolvemos la vista con todos nuestros calculos y las variables de las otras pestañas
+        return view('admin.backoffice', compact(
+            'reservasPendientes', 
+            'reservasHistorial', 
+            'amarres', 
+            'usuarios', 
+            'muelles',
+            'reservas', 
+            'totalReservas', 
+            'ingresosTotales', 
+            'desgloseServicios', 
+            'ingresosServicios',
+            'fecha_inicio',
+            'fecha_fin'
+        ))->with('seccion_activa', 'informes');
+    }
+
+        //Método para modificar fechas y tarifa de una reserva (Admin/Empleado)
+        public function modificarReserva(Request $request, $id)
+    {   
+        //Comprobamos que existe la reserva
+        $reserva = Reserva::findOrFail($id);
+        //Obtenemos el objeto usuario logueado
+        $usuario = Auth::user();
+
+        // Comprobamos que el usuario es empleado
+        //y que la reserva pertenece al muelle donde trabaja
+        if ($usuario->id_rol === 2 && $reserva->amarre->id_muelle !== $usuario->id_muelle) {
+            return back()->withErrors(['error' => 'No tienes permiso para modificar reservas de otro muelle.']);
+        }
+
+        // procedemos a la validación de los datos. 
+        $request->validate([
+            'fecha_entrada' => 'required|date',
+            'fecha_salida' => 'required|date|after_or_equal:fecha_entrada',
+            'precio_total' => 'required|numeric|min:0',
+        ], 
+        //si alguna validación no se cumple lanzamos errores personalizados
+        [
+            'fecha_salida.after_or_equal' => 'La fecha de salida no puede ser anterior a la de entrada.',
+            'precio_total.min' => 'El precio no puede ser negativo.'
+        ]);
+
+        // Actualizamos la reserva si todo ha ido bien
+        $reserva->update([
+            'fecha_entrada' => $request->fecha_entrada,
+            'fecha_salida' => $request->fecha_salida,
+            'precio_total' => $request->precio_total,
+        ]);
+
+        //retornamos con un mensaje de éxito
+        return back()->with('success', "La reserva {$reserva->codigo_reserva} ha sido modificada con éxito.");
+    }
+    
 }

@@ -13,30 +13,37 @@ class EmbarcacionController extends Controller
     //****************************************************
     //funcion para guardar una nueva embarcación
     //****************************************************
-    public function store(Request $request)
-    {
-        // Creamos el validor; a partir de el verificamso que se cumplen las reglas
+        public function store(Request $request)
+        {
+            // Creamos el validor; a partir de el verificamso que se cumplen las reglas
         $validator = Validator::make($request->all(), [
-            'nombre' => 'required|string|max:100',
-            'matricula' => 'required|string|max:50|unique:embarcacion,matricula',
-            'eslora' => 'required|numeric|min:0',
-            'manga' => 'required|numeric|min:0',
-            'calado' => 'required|numeric|min:0',
-            'tipo' => 'nullable|string|max:50',
-        ], [
-            //en caso de no cumplirse lanzamos errores personalizados
-            'matricula.unique' => 'Esta matrícula ya está registrada en el sistema.',
-            'nombre.required' => 'El nombre del barco es obligatorio.',
-            'eslora.required' => 'La eslora es obligatoria.',
-            'manga.required' => 'La manga es obligatoria.',
-            'calado.required' => 'El calado es obligatorio.',
-        ]);
+        'nombre' => 'required|string|max:100',
+        'matricula' => 'required|string|max:50|unique:embarcacion,matricula',
+        'eslora' => 'required|numeric|gt:0',
+        'manga' => 'required|numeric|gt:0',
+        'calado' => 'required|numeric|gt:0',
+        'tipo' => 'nullable|string|max:50',
+    ], [
+        // Errores personalizados
+        'matricula.unique' => 'Esta matrícula ya está registrada en el sistema.',
+        'nombre.required' => 'El nombre del barco es obligatorio.',
+        'eslora.required' => 'La eslora es obligatoria.',
+        'eslora.numeric' => 'La eslora debe ser un valor numérico.',
+        'eslora.gt' => 'La eslora debe ser mayor que 0.',
+        'manga.required' => 'La manga es obligatoria.',
+        'manga.numeric' => 'La manga debe ser un valor numérico.',
+        'manga.gt' => 'La manga debe ser mayor que 0.',
+        'calado.required' => 'El calado es obligatorio.',
+        'calado.numeric' => 'El calado debe ser un valor numérico.',
+        'calado.gt' => 'El calado debe ser mayor que 0.',
+    ]);
 
         //si hay algun error lo mostramos y volvemos al formulario inmediatamente
-        if ($validator->fails()) {
-            return back()->withErrors($validator)->withInput();
-        }
-
+       if ($validator->fails()) {
+            return back()
+        ->withErrors($validator, 'crearBarco') //creamos una array para los errores especificos de embarcacion
+        ->withInput();
+}
         // Creamos el barco si todo va bien 
         $barco = Embarcacion::create([
             'nombre' => $request->nombre,
@@ -90,7 +97,7 @@ class EmbarcacionController extends Controller
 
         //si hay algun error lo mostramos y volvemos al formulario inmediatamente
         if ($validator->fails()) {
-            return back()->withErrors($validator)->withInput();
+            return back()->withErrors($validator, 'editarBarco')->withInput();
         }
 
         // Actualizamos los datos del barco

@@ -34,6 +34,20 @@ let marcadoresMuelles = {};
 // Recibimos los muelles desde la variable global que le pasaremos desde Blade
 let muelles = window.muellesData || [];
 
+// Diccionario para traducir Códigos Postales a Códigos de Municipio de AEMET
+let codigosAemet = {
+    29630: "29025", // Benalmádena
+    29640: "29041", // Fuengirola
+    29604: "29069", // Cabopino (Marbella)
+    29602: "29069", // Marbella
+    29660: "29069", // Puerto Banús (Marbella)
+    29680: "29051", // Estepona
+    29692: "29068", // La Duquesa (Manilva)
+    29720: "29067", // El Candado (Málaga)
+    29016: "29067", // Muelle Uno (Málaga)
+    29700: "29094", // Caleta de Vélez
+};
+
 //***************
 //FUNCIONES DE UTILIDAD Y CONTROL DEL MAPA
 //***************
@@ -154,6 +168,40 @@ for (let muelle of muelles) {
             document
                 .getElementById("btn-volver-mapa")
                 .classList.remove("hidden");
+
+            // Traducimos el CP al código de AEMET
+            let cpMuelle = muelle.codigo_postal;
+            let codigoAemet = codigosAemet[cpMuelle] || "29067"; // Si no lo encuentra, pone Málaga por defecto
+
+            fetch(`/api/tiempo/${codigoAemet}`)
+                .then((res) => {
+                    if (!res.ok) throw new Error("Error en la API del tiempo");
+                    return res.json();
+                })
+                .then((tiempo) => {
+                    // Si AEMET devuelve un array, cogemos el primer día
+                    let datos = Array.isArray(tiempo) ? tiempo[0] : tiempo;
+
+                    let tempMax = document.getElementById("temp-max");
+                    if (tempMax) tempMax.innerText = datos.temp_max;
+
+                    let tempMin = document.getElementById("temp-min");
+                    if (tempMin) tempMin.innerText = datos.temp_min;
+
+                    let viento = document.getElementById("viento");
+                    if (viento)
+                        viento.innerText =
+                            datos.viento +
+                            " km/h (" +
+                            datos.direccion_viento +
+                            ")";
+
+                    let humedad = document.getElementById("humedad");
+                    if (humedad) humedad.innerText = datos.prob_lluvia + "%";
+                })
+                .catch((err) =>
+                    console.error("Error al obtener el tiempo:", err),
+                );
 
             //En el panel derecho de los detalles mostramos un spinner
             let panel = document.getElementById("panel-detalles");
@@ -506,7 +554,6 @@ function filtrarBusqueda() {
     if (fechaSalida && new Date(fechaSalida) < hoy) {
         errores.push("La fecha de salida no puede ser anterior a hoy.");
     }
-    // CAMBIO AQUÍ: Usamos < en lugar de <= para permitir reservas del mismo día
     if (
         fechaEntrada &&
         fechaSalida &&

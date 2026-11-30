@@ -2,8 +2,10 @@
 
 @section('content')
 
-    <!-- SECCIÓN RESERVAS (será la parte visible por defecto) -->
-    <div id="seccion-reservas" class="block">
+    <!-- ========================================== -->
+    <!-- SECCIÓN 1: MIS RESERVAS                    -->
+    <!-- ========================================== -->
+    <div id="seccion-reservas" class="block" role="tabpanel" aria-labelledby="btn-menu-reservas">
         <div class="flex justify-between items-center mb-6">
             <h1 class="text-2xl font-bold text-slate-800">Mis Reservas</h1>
             <a href="{{ route('principal') }}" class="bg-teal-800 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-teal-700 transition">
@@ -11,17 +13,16 @@
             </a>
         </div>
 
-        <!-- mostramos una tabla con las reservas actuales -->
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
             <table class="w-full text-left border-collapse">
                 <thead class="bg-slate-100 text-slate-600 text-sm font-semibold">
                     <tr>
-                        <th class="p-4 border-b">Código</th>
-                        <th class="p-4 border-b">Muelle / Amarre</th>
-                        <th class="p-4 border-b">Fechas</th>
-                        <th class="p-4 border-b">Estado</th>
-                        <th class="p-4 border-b">Total</th>
-                        <th class="p-4 border-b">Acciones</th>
+                        <th scope="col" class="p-4 border-b">Código</th>
+                        <th scope="col" class="p-4 border-b">Muelle / Amarre</th>
+                        <th scope="col" class="p-4 border-b">Fechas</th>
+                        <th scope="col" class="p-4 border-b">Estado</th>
+                        <th scope="col" class="p-4 border-b">Total</th>
+                        <th scope="col" class="p-4 border-b">Acciones</th>
                     </tr>
                 </thead>
                 <tbody class="text-sm text-slate-700 divide-y divide-slate-100">
@@ -48,12 +49,24 @@
                             <td class="p-4 font-bold">{{ $reserva->precio_total }} €</td>
                             <td class="p-4">
                                 @if($reserva->estado === 'pendiente')
-                                    <!-- Formulario Cancelar sin onsubmit -->
-                                    <form action="{{ route('cliente.reserva.cancelar', $reserva->id_reserva) }}" method="POST" class="form-cancelar-reserva">
-                                        @csrf
-                                        @method('PATCH')
-                                        <button type="submit" class="text-red-500 hover:text-red-700 font-medium text-xs underline">Cancelar</button>
-                                    </form>
+                                    <div class="flex items-center gap-3">
+                                        <!-- Botón Editar-->
+                                        <button type="button" 
+                                                class="btn-editar-reserva-cliente text-amber-600 hover:text-amber-800 font-medium text-xs underline"
+                                                data-id="{{ $reserva->id_reserva }}"
+                                                data-entrada="{{ $reserva->fecha_entrada }}"
+                                                data-salida="{{ $reserva->fecha_salida }}"
+                                                data-embarcacion="{{ $reserva->id_embarcacion }}">
+                                            Editar
+                                        </button>
+
+                                        <!-- Formulario Cancelar -->
+                                        <form action="{{ route('cliente.reserva.cancelar', $reserva->id_reserva) }}" method="POST" class="form-cancelar-reserva">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="text-red-500 hover:text-red-700 font-medium text-xs underline">Cancelar</button>
+                                        </form>
+                                    </div>
                                 @else
                                     <span class="text-slate-400 text-xs">-</span>
                                 @endif
@@ -71,26 +84,26 @@
         </div>
     </div>
 
-    <!-- SECCIÓN EMBARCACIONES (siempre estará oculta por defecto) -->
-    <div id="seccion-barcos" class="hidden">
+    <!-- ========================================== -->
+    <!-- SECCIÓN 2: MIS EMBARCACIONES               -->
+    <!-- ========================================== -->
+    <div id="seccion-barcos" class="hidden" role="tabpanel" aria-labelledby="btn-menu-barcos">
         <div class="flex justify-between items-center mb-6">
             <h1 class="text-2xl font-bold text-slate-800">Mis Embarcaciones</h1>
-            <!-- Botón que abre el modal -->
             <button id="btn-abrir-modal-barco" class="bg-teal-800 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-teal-700 transition">
                 + Añadir Barco
             </button>
         </div>
 
-        <!-- Tabla de Barcos -->
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
             <table class="w-full text-left border-collapse">
                 <thead class="bg-slate-100 text-slate-600 text-sm font-semibold">
                     <tr>
-                        <th class="p-4 border-b">Nombre</th>
-                        <th class="p-4 border-b">Matrícula</th>
-                        <th class="p-4 border-b">Tipo</th>
-                        <th class="p-4 border-b">Dimensiones (E/M/C)</th>
-                        <th class="p-4 border-b">Acciones</th>
+                        <th scope="col" class="p-4 border-b">Nombre</th>
+                        <th scope="col" class="p-4 border-b">Matrícula</th>
+                        <th scope="col" class="p-4 border-b">Tipo</th>
+                        <th scope="col" class="p-4 border-b">Dimensiones (E/M/C)</th>
+                        <th scope="col" class="p-4 border-b">Acciones</th>
                     </tr>
                 </thead>
                 <tbody class="text-sm text-slate-700 divide-y divide-slate-100">
@@ -103,7 +116,6 @@
                                 {{ $barco->eslora }}m / {{ $barco->manga }}m / {{ $barco->calado }}m
                             </td>
                             <td class="p-4">
-                                <!-- Botón Editar con atributos data- para el JS -->
                                 <button type="button" 
                                         class="btn-editar-barco text-teal-600 hover:text-teal-800 font-medium text-xs underline mr-2"
                                         data-id="{{ $barco->id_embarcacion }}"
@@ -116,7 +128,6 @@
                                     Editar
                                 </button>
                                 
-                                <!-- Formulario Eliminar sin onsubmit -->
                                 <form action="{{ route('cliente.barcos.destroy', $barco->id_embarcacion) }}" method="POST" class="inline form-eliminar-barco">
                                     @csrf
                                     @method('DELETE')
@@ -127,7 +138,7 @@
                     @empty
                         <tr>
                             <td colspan="5" class="p-8 text-center text-slate-500">
-                                No tienes embarcaciones registradas. ¡Añade una para poder reservar!
+                                No tienes embarcaciones registradas. Añade una para poder reservar
                             </td>
                         </tr>
                     @endforelse
@@ -136,8 +147,10 @@
         </div>
     </div>
 
-    <!-- SECCIÓN DATOS PERSONALES (siempre estará oculta por defecto)  -->
-    <div id="seccion-datos" class="hidden">
+    <!-- ========================================== -->
+    <!-- SECCIÓN 3: MIS DATOS                       -->
+    <!-- ========================================== -->
+    <div id="seccion-datos" class="hidden" role="tabpanel" aria-labelledby="btn-menu-datos">
         <div class="flex justify-between items-center mb-6">
             <h1 class="text-2xl font-bold text-slate-800">Mis Datos</h1>
         </div>
@@ -147,7 +160,6 @@
                 @csrf
                 @method('PUT')
 
-                <!-- Bloque de errores -->
                 @if ($errors->any())
                     <div class="bg-red-50 border-l-4 border-red-500 p-3 rounded-lg mb-4">
                         <ul class="text-sm text-red-700 list-disc list-inside font-medium">
@@ -160,35 +172,34 @@
 
                 <div class="grid grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-sm font-semibold text-slate-700 mb-1">Nombre</label>
-                        <input type="text" name="nombre" value="{{ old('nombre', Auth::user()->nombre) }}" required class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500 @error('nombre') border-red-500 @enderror">
+                        <label for="nombre" class="block text-sm font-semibold text-slate-700 mb-1">Nombre</label>
+                        <input type="text" id="nombre" name="nombre" value="{{ old('nombre', Auth::user()->nombre) }}" required class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500 @error('nombre') border-red-500 @enderror">
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-slate-700 mb-1">Apellidos</label>
-                        <input type="text" name="apellidos" value="{{ old('apellidos', Auth::user()->apellidos) }}" required class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500 @error('apellidos') border-red-500 @enderror">
+                        <label for="apellidos" class="block text-sm font-semibold text-slate-700 mb-1">Apellidos</label>
+                        <input type="text" id="apellidos" name="apellidos" value="{{ old('apellidos', Auth::user()->apellidos) }}" required class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500 @error('apellidos') border-red-500 @enderror">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-sm font-semibold text-slate-700 mb-1">Correo Electrónico</label>
-                        <input type="email" name="email" value="{{ old('email', Auth::user()->email) }}" required class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500 @error('email') border-red-500 @enderror">
+                        <label for="email" class="block text-sm font-semibold text-slate-700 mb-1">Correo Electrónico</label>
+                        <input type="email" id="email" name="email" value="{{ old('email', Auth::user()->email) }}" required class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500 @error('email') border-red-500 @enderror">
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-slate-700 mb-1">Teléfono (Opcional)</label>
-                        <input type="text" name="telefono" value="{{ old('telefono', Auth::user()->telefono) }}" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                        <label for="telefono" class="block text-sm font-semibold text-slate-700 mb-1">Teléfono (Opcional)</label>
+                        <input type="text" id="telefono" name="telefono" value="{{ old('telefono', Auth::user()->telefono) }}" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-sm font-semibold text-slate-700 mb-1">Dirección (Opcional)</label>
-                    <input type="text" name="direccion" value="{{ old('direccion', Auth::user()->direccion) }}" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                    <label for="direccion" class="block text-sm font-semibold text-slate-700 mb-1">Dirección (Opcional)</label>
+                    <input type="text" id="direccion" name="direccion" value="{{ old('direccion', Auth::user()->direccion) }}" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500">
                 </div>
 
-                <!-- Datos no editables (solo lectura) -->
                 <div class="bg-slate-50 p-4 rounded-lg mt-4 border border-slate-200">
                     <p class="text-xs text-slate-500 mb-2 font-semibold uppercase tracking-wider">Documentación (No editable)</p>
-                    <div class="flex gap-6 text-sm text-slate-700">
+                    <div class="flex	 gap-6 text-sm text-slate-700">
                         <p><strong>Tipo:</strong> {{ Auth::user()->documento_tipo }}</p>
                         <p><strong>Número:</strong> {{ Auth::user()->numero_documento }}</p>
                     </div>
@@ -201,41 +212,58 @@
                 </div>
             </form>
         </div>
+
+        <!-- Cambio de contraseña -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden mt-6">
+            <div class="p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <h3 class="font-bold text-slate-800">Contraseña</h3>
+                    <p class="text-sm text-slate-500 mt-1">Cambia tu contraseña de acceso a la plataforma.</p>
+                </div>
+                <a href="{{ route('profile.edit') }}" class="bg-teal-800 text-white font-semibold py-2 px-6 rounded-lg hover:bg-teal-700 transition shadow-md text-center whitespace-nowrap">
+                    Cambiar contraseña
+                </a>
+            </div>
+        </div>
     </div>
 
+    <!-- ========================================== -->
+    <!-- MODALES (Ventanas flotantes)               -->
+    <!-- ========================================== -->
+
     <!-- MODAL PARA AÑADIR BARCO -->
-    <div id="modal-barco" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+    <div id="modal-barco" role="dialog" aria-modal="true" aria-labelledby="modal-add-title" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex
+	 items-center justify-center">
         <div class="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden">
-            <div class="bg-teal-800 p-4 flex justify-between items-center text-white">
-                <h3 class="font-bold">Añadir Nueva Embarcación</h3>
-                <button id="btn-cerrar-modal" class="text-white hover:text-red-300 text-xl font-bold">&times;</button>
+            <div class="bg-teal-800 p-4 flex    
+ justify-between items-center text-white">
+                <h3 id="modal-add-title" class="font-bold">Añadir Nueva Embarcación</h3>
+                <button id="btn-cerrar-modal" aria-label="Cerrar ventana" class="text-white hover:text-red-300 text-xl font-bold">×</button>
             </div>
             
             <form action="{{ route('cliente.barcos.store') }}" method="POST" class="p-6 space-y-4">
                 @csrf
-                
-                <!-- Bloque de errores (por si falla la validación) -->
-                @if ($errors->any())
-                    <div class="bg-red-50 border-l-4 border-red-500 p-3 rounded-lg mb-4">
-                        <ul class="text-sm text-red-700 list-disc list-inside font-medium">
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
+                @if ($errors->crearBarco->any())
+                <div class="bg-red-50 border-l-4 border-red-500 p-3 rounded-lg mb-4">
+                    <ul class="text-sm text-red-700 list-disc list-inside font-medium">
+                        @foreach ($errors->crearBarco->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
                 @endif
 
                 <div>
-                    <label class="block text-sm font-semibold text-slate-700 mb-1">Nombre del barco</label>
-                    <input type="text" name="nombre" value="{{ old('nombre') }}" required class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500 @error('nombre') border-red-500 @enderror">
+                    <label for="add-nombre" class="block text-sm font-semibold text-slate-700 mb-1">Nombre del barco</label>
+                    <input type="text" id="add-nombre" name="nombre" value="{{ old('nombre') }}" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500 @error('nombre', 'crearBarco') border-red-500 @enderror">
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-slate-700 mb-1">Matrícula</label>
-                    <input type="text" name="matricula" value="{{ old('matricula') }}" required placeholder="Ej: MAT-1234" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500 @error('matricula') border-red-500 @enderror">
+                    <label for="add-matricula" class="block text-sm font-semibold text-slate-700 mb-1">Matrícula</label>
+                    <input type="text" id="add-matricula" name="matricula" value="{{ old('matricula') }}" placeholder="Ej: MAT-1234" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500 @error('matricula', 'crearBarco') border-red-500 @enderror">
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-slate-700 mb-1">Tipo (Opcional)</label>
-                    <select name="tipo" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                    <label for="add-tipo" class="block text-sm font-semibold text-slate-700 mb-1">Tipo (Opcional)</label>
+                    <select id="add-tipo" name="tipo" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500">
                         <option value="">-- Selecciona un tipo --</option>
                         <option value="Velero" {{ old('tipo') == 'Velero' ? 'selected' : '' }}>Velero</option>
                         <option value="Motora" {{ old('tipo') == 'Motora' ? 'selected' : '' }}>Motora</option>
@@ -247,16 +275,16 @@
                 
                 <div class="grid grid-cols-3 gap-2">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Eslora (m)</label>
-                        <input type="number" step="0.01" name="eslora" value="{{ old('eslora') }}" required class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500 @error('eslora') border-red-500 @enderror">
+                        <label for="add-eslora" class="block text-xs font-semibold text-slate-700 mb-1">Eslora (m)</label>
+                        <input type="number" step="any" id="add-eslora" name="eslora" value="{{ old('eslora') }}" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500 @error('eslora', 'crearBarco') border-red-500 @enderror">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Manga (m)</label>
-                        <input type="number" step="0.01" name="manga" value="{{ old('manga') }}" required class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500 @error('manga') border-red-500 @enderror">
+                        <label for="add-manga" class="block text-xs font-semibold text-slate-700 mb-1">Manga (m)</label>
+                        <input type="number" step="any" id="add-manga" name="manga" value="{{ old('manga') }}" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500 @error('manga', 'crearBarco') border-red-500 @enderror">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Calado (m)</label>
-                        <input type="number" step="0.01" name="calado" value="{{ old('calado') }}" required class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500 @error('calado') border-red-500 @enderror">
+                        <label for="add-calado" class="block text-xs font-semibold text-slate-700 mb-1">Calado (m)</label>
+                        <input type="number" step="any" id="add-calado" name="calado" value="{{ old('calado') }}" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500 @error('calado', 'crearBarco') border-red-500 @enderror">
                     </div>
                 </div>
 
@@ -269,49 +297,61 @@
     </div>
 
     <!-- MODAL PARA EDITAR BARCO -->
-    <div id="modal-editar-barco" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+    <div id="modal-editar-barco" role="dialog" aria-modal="true" aria-labelledby="modal-edit-title" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex
+
+ items-center justify-center">
         <div class="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden">
             <div class="bg-teal-800 p-4 flex justify-between items-center text-white">
-                <h3 class="font-bold">Editar Embarcación</h3>
-                <button id="btn-cerrar-modal-editar" class="text-white hover:text-red-300 text-xl font-bold">&times;</button>
+                <h3 id="modal-edit-title" class="font-bold">Editar Embarcación</h3>
+                <button id="btn-cerrar-modal-editar" aria-label="Cerrar ventana" class="text-white hover:text-red-300 text-xl font-bold">×</button>
             </div>
             
-            <form id="form-editar-barco" method="POST" class="p-6 space-y-4">
+            <form id="form-editar-barco" method="POST" action="{{ old('_editar_action') }}" class="p-6 space-y-4">
                 @csrf
                 @method('PUT')
+                <input type="hidden" id="edit-action-url" name="_editar_action" value="{{ old('_editar_action') }}">
+                @if ($errors->editarBarco->any())
+                    <div class="bg-red-50 border-l-4 border-red-500 p-3 rounded-lg mb-4">
+                        <ul class="text-sm text-red-700 list-disc list-inside font-medium">
+                            @foreach ($errors->editarBarco->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
                 
                 <div>
-                    <label class="block text-sm font-semibold text-slate-700 mb-1">Nombre del barco</label>
-                    <input type="text" id="edit-nombre" name="nombre" required class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                    <label for="edit-nombre" class="block text-sm font-semibold text-slate-700 mb-1">Nombre del barco</label>
+                    <input type="text" id="edit-nombre" name="nombre" value="{{ old('nombre') }}" required class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500 @error('nombre', 'editarBarco') border-red-500 @enderror">
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-slate-700 mb-1">Matrícula</label>
-                    <input type="text" id="edit-matricula" name="matricula" required class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                    <label for="edit-matricula" class="block text-sm font-semibold text-slate-700 mb-1">Matrícula</label>
+                    <input type="text" id="edit-matricula" name="matricula" value="{{ old('matricula') }}" required class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500 @error('matricula', 'editarBarco') border-red-500 @enderror">
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-slate-700 mb-1">Tipo</label>
+                    <label for="edit-tipo" class="block text-sm font-semibold text-slate-700 mb-1">Tipo</label>
                     <select id="edit-tipo" name="tipo" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500">
                         <option value="">-- Selecciona un tipo --</option>
-                        <option value="Velero">Velero</option>
-                        <option value="Motora">Motora</option>
-                        <option value="Yate">Yate</option>
-                        <option value="Catamarán">Catamarán</option>
-                        <option value="Lancha">Lancha</option>
+                        <option value="Velero" {{ old('tipo') == 'Velero' ? 'selected' : '' }}>Velero</option>
+                        <option value="Motora" {{ old('tipo') == 'Motora' ? 'selected' : '' }}>Motora</option>
+                        <option value="Yate" {{ old('tipo') == 'Yate' ? 'selected' : '' }}>Yate</option>
+                        <option value="Catamarán" {{ old('tipo') == 'Catamarán' ? 'selected' : '' }}>Catamarán</option>
+                        <option value="Lancha" {{ old('tipo') == 'Lancha' ? 'selected' : '' }}>Lancha</option>
                     </select>
                 </div>
                 
                 <div class="grid grid-cols-3 gap-2">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Eslora (m)</label>
-                        <input type="number" step="0.01" id="edit-eslora" name="eslora" required class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                        <label for="edit-eslora" class="block text-xs font-semibold text-slate-700 mb-1">Eslora (m)</label>
+                        <input type="number" step="any" id="edit-eslora" name="eslora" value="{{ old('eslora') }}" required class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500 @error('eslora', 'editarBarco') border-red-500 @enderror">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Manga (m)</label>
-                        <input type="number" step="0.01" id="edit-manga" name="manga" required class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                        <label for="edit-manga" class="block text-xs font-semibold text-slate-700 mb-1">Manga (m)</label>
+                        <input type="number" step="any" id="edit-manga" name="manga" value="{{ old('manga') }}" required class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500 @error('manga', 'editarBarco') border-red-500 @enderror">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Calado (m)</label>
-                        <input type="number" step="0.01" id="edit-calado" name="calado" required class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                        <label for="edit-calado" class="block text-xs font-semibold text-slate-700 mb-1">Calado (m)</label>
+                        <input type="number" step="any" id="edit-calado" name="calado" value="{{ old('calado') }}" required class="w-full border-slate-300 rounded-lg shadow-sm focus:border-teal-500 focus:ring-teal-500 @error('calado', 'editarBarco') border-red-500 @enderror">
                     </div>
                 </div>
 
@@ -322,5 +362,78 @@
             </form>
         </div>
     </div>
+
+    <!--MODAL PARA EDITAR RESERVA (Cliente) -->
+    <div id="modal-editar-reserva-cliente" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden">
+            <div class="bg-teal-800 p-4 flex justify-between items-center text-white">
+                <h3 class="font-bold">Modificar Reserva</h3>
+                <button type="button" id="btn-cerrar-modal-reserva-cliente" class="text-white hover:text-red-300 text-xl font-bold">×</button>
+            </div>
+            
+            <form id="form-editar-reserva-cliente" method="POST" action="{{ old('_editar_reserva_action') }}" class="p-6 space-y-4">
+                @csrf
+                @method('PATCH')
+                <input type="hidden" id="edit-reserva-action-url" name="_editar_reserva_action" value="{{ old('_editar_reserva_action') }}">
+
+                @if ($errors->editarReserva->any())
+                    <div class="bg-red-50 border-l-4 border-red-500 p-3 rounded-lg mb-4">
+                        <ul class="text-sm text-red-700 list-disc list-inside font-medium">
+                            @foreach ($errors->editarReserva->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                 @endif
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Fecha Entrada *</label>
+                        <input type="date" id="edit-cliente-entrada" name="fecha_entrada" value="{{ old('fecha_entrada') }}" required class="w-full border-slate-300 rounded-lg text-sm focus:border-teal-500 focus:ring-teal-500 @error('fecha_entrada', 'editarReserva') border-red-500 @enderror">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Fecha Salida *</label>
+                        <input type="date" id="edit-cliente-salida" name="fecha_salida" value="{{ old('fecha_salida') }}" required class="w-full border-slate-300 rounded-lg text-sm focus:border-teal-500 focus:ring-teal-500 @error('fecha_salida', 'editarReserva') border-red-500 @enderror">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Embarcación *</label>
+                    <select id="edit-cliente-embarcacion" name="id_embarcacion" required class="w-full border-slate-300 rounded-lg text-sm focus:border-teal-500 focus:ring-teal-500 @error('id_embarcacion', 'editarReserva') border-red-500 @enderror">
+                        @foreach($embarcaciones as $barco)
+                            <option value="{{ $barco->id_embarcacion }}" {{ old('id_embarcacion') == $barco->id_embarcacion ? 'selected' : '' }}>{{ $barco->nombre }} ({{ $barco->matricula }})</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="pt-4 flex gap-3">
+                    <button type="button" id="btn-cancelar-modal-reserva-cliente" class="w-1/3 bg-slate-200 text-slate-700 font-semibold py-2 rounded-lg hover:bg-slate-300 transition">Cancelar</button>
+                    <button type="submit" class="w-2/3 bg-teal-800 text-white font-semibold py-2 rounded-lg hover:bg-teal-700 transition">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if ($errors->editarReserva->any())
+    <script>
+        const formReserva = document.getElementById('form-editar-reserva-cliente');
+        const inputActionReserva = document.getElementById('edit-reserva-action-url');
+        if (formReserva && inputActionReserva && inputActionReserva.value) {
+            formReserva.action = inputActionReserva.value;
+        }
+        document.getElementById('modal-editar-reserva-cliente').classList.remove('hidden');
+    </script>
+@endif
+
+@if ($errors->editarBarco->any())
+    <script>
+        const formBarco = document.getElementById('form-editar-barco');
+        const inputActionBarco = document.getElementById('edit-action-url');
+        if (formBarco && inputActionBarco && inputActionBarco.value) {
+            formBarco.action = inputActionBarco.value;
+        }
+         document.getElementById('modal-editar-barco')?.classList.remove('hidden');
+    </script>
+@endif
 
 @endsection

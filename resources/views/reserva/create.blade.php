@@ -147,7 +147,7 @@
                     </p>
                 </div>
 
-                <!-- PASO 3: SERVICIOS EXTRA -->
+                <!-- MOSTRAMOS LOS SERVICIOS EXTRAS DEL MUELLE -->
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6">
                     <div class="flex items-center gap-3 mb-4">
                         <span class="bg-teal-100 text-teal-800 font-bold rounded-full w-6 h-6 flex items-center justify-center text-xs">3</span>
@@ -155,7 +155,8 @@
                     </div>
 
                     <div class="space-y-3">
-                        @foreach($servicios as $servicio)
+                        <!-- algunos muelles no muestran servicios extras -->
+                        @forelse($servicios as $servicio)
                             @php
                                 $esFijo = str_contains(strtolower($servicio->unidad_cobro ?? ''), 'servicio') || str_contains(strtolower($servicio->unidad_cobro ?? ''), 'estancia');
                                 $sufijo = $esFijo ? '/ estancia' : '/ noche';
@@ -174,11 +175,11 @@
                                 </div>
                                 <span class="font-bold text-slate-700 text-sm whitespace-nowrap">{{ number_format($servicio->precio_base, 2, ',', '.') }} € <span class="text-xs font-normal text-slate-500">{{ $sufijo }}</span></span>
                             </label>
-                        @endforeach
+                        @empty
+                            <p class="text-sm text-slate-500">Este muelle no ofrece servicios extra.</p>
+                        @endforelse
                     </div>
                     <p class="text-xs text-slate-400 mt-4 font-normal">Precios sin IVA. Los extras seleccionados se incluyen en el resumen.</p>
-                </div>
-            </div>
 
             <!-- COLUMNA DERECHA: RESUMEN DE TU RESERVA (STICKY) -->
             <div class="lg:col-span-1">

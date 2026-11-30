@@ -18,7 +18,7 @@
 <!--Cargamos los estilos para el BODY
 que ocupe toda la pantalla, que el contenedro sea flexible, sin scroll -->
 
-<body class="h-screen flex flex-col bg-slate-50 overflow-hidden font-sans">
+<body class="h-screen flex flex-col bg-slate-50 aem,overflow-hidden font-sans">
 
     <!--Estilos contendor CABECERA
     Contenedor flexible, empujamos los elemenos a los lados dejando el centro vacio
@@ -70,8 +70,8 @@ que ocupe toda la pantalla, que el contenedro sea flexible, sin scroll -->
                 
                 <!-- Temperaturas -->
                 <div class="flex items-center gap-1 font-semibold text-slate-800">
-                    <span>{{ $icono }}</span>
-                    <span>{{ $tiempo['temp_max'] }}° / {{ $tiempo['temp_min'] }}°C</span>
+                    <span id="tiempo-icono">{{ $icono }}</span>
+                    <span><span id="temp-max">{{ $tiempo['temp_max'] }}</span>° / <span id="temp-min">{{ $tiempo['temp_min'] }}</span>°C</span>
                 </div>
                 
                 <div class="w-px h-4 bg-slate-300"></div>
@@ -79,7 +79,7 @@ que ocupe toda la pantalla, que el contenedro sea flexible, sin scroll -->
                 <!-- Viento y dirección -->
                 <div class="flex items-center gap-1">
                     <span>💨</span>
-                    <span>{{ $tiempo['viento'] }} km/h ({{ $tiempo['direccion_viento'] }})</span>
+                    <span id="viento">{{ $tiempo['viento'] }} km/h ({{ $tiempo['direccion_viento'] }})</span>
                 </div>
 
                 <div class="w-px h-4 bg-slate-300"></div>
@@ -87,7 +87,7 @@ que ocupe toda la pantalla, que el contenedro sea flexible, sin scroll -->
                 <!-- Probabilidad de lluvia -->
                 <div class="flex items-center gap-1">
                     <span>🌧️</span>
-                    <span>{{ $tiempo['prob_lluvia'] }}%</span>
+                    <span id="humedad">{{ $tiempo['prob_lluvia'] }}%</span>
                 </div>
 
                 <span class="text-xs font-bold text-slate-400 ml-1">AEMET</span>
@@ -137,6 +137,13 @@ que ocupe toda la pantalla, que el contenedro sea flexible, sin scroll -->
             </div>
         </div>
     </header>
+
+    <!--pintar errores de roles -->
+    @if (session('error'))
+        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded-lg text-sm font-medium mx-6 mt-3">
+            {{ session('error') }}
+        </div>
+    @endif
 
     <!--Estilos CONTENEDOR CENTRAL: se divide en 3 partes -->
 

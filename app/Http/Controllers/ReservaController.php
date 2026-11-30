@@ -23,15 +23,21 @@ class ReservaController extends Controller
             return redirect()->route('login');
         }
 
-        // Buscamos el amarre y el muelle
+        // Buscamos en la tabla el reigstro cuyo id coincie con el id_amarre
+        // y de paso nos traemos todos los datos del muelle asociado a dicho amarre
         $amarre = Amarre::with('muelle')->findOrFail($id_amarre);
 
         // Obtenemos las embarcaciones del usuario logueado
+        //tenemos ya los datos porque el usuario se ha autentificado
         $usuario = Auth::user();
         $embarcaciones = $usuario->embarcaciones;
 
-        //Obtenemos todos los servicios disponibles
-        $servicios = Servicio::where('activo', true)->get();
+        //Obtenemos todos los servicios asociados a ese muelle
+        $servicios = $amarre->muelle->servicios() 
+            ->where('servicio.activo', true)
+            ->wherePivot('disponible', true)
+            ->orderBy('servicio.nombre')
+            ->get();
 
         //cuando devuelve la vista dentro del formulario hay un campo oculto
         //<input type="hidden" name="id_amarre" value="{{ $amarre->id_amarre }}">
@@ -39,9 +45,9 @@ class ReservaController extends Controller
         return view('reserva.create', compact('amarre', 'embarcaciones', 'servicios'));
     }
 
-        //Creamos una función para guardar una nueva reserva en la BD
-        //Usamos la clase Request para recibir los datos enviados por el formulario (además de cabeceras, cookies, archivos)
-        public function store(Request $request)
+    //Creamos una función para guardar una nueva reserva en la BD
+    //Usamos la clase Request para recibir los datos enviados por el formulario (además de cabeceras, cookies, archivos)
+    public function store(Request $request)
     {
         // Con Validator::make revisamos que las reglas se cumplen sin lanzar excepción
         //si todo funciona el codigo continua
@@ -67,7 +73,6 @@ class ReservaController extends Controller
             'acepto_terminos.accepted' => 'Debes aceptar los Términos y Condiciones y la Política de Reembolsos.',
         ]);
 
-
         $errores = []; // Array para acumular todos los errores
         //si existen errores los mostramos
         if ($validator->fails()) {
@@ -82,9 +87,29 @@ class ReservaController extends Controller
         //busques en la BD
         if ($request->filled('id_amarre') && $request->filled('id_embarcacion') && !$validator->errors()->has('id_amarre') && !$validator->errors()->has('id_embarcacion')) {
             
+            //obtenemso el amarre y la embarcación
             $amarre = Amarre::findOrFail($request->id_amarre);
             $embarcacion = Embarcacion::findOrFail($request->id_embarcacion);
 
+            // me preocupo en buscar que los servicios contrados esten disponibles en el muelle
+            $serviciosDelMuelle = $amarre->muelle->servicios()
+                //busco que el servicio este disponbile en la tabla muelle_servicio
+                ->wherePivot('disponible', true)
+                //me quedo solo con la columa id_servicio de la tabla servicio
+                ->pluck('servicio.id_servicio')
+                ->all();
+                //nos aseguramos que el usuariuo ha marcado algún servicio
+            if ($request->servicios) {
+                //si es asi lo recorremos
+                foreach ($request->servicios as $idServicio) {
+                    //en el momento en que un id de los recibidos no este dentro de los id servicios del muelle
+                    if (! in_array((int) $idServicio, $serviciosDelMuelle, true)) {
+                        //mostramos error y cortamos
+                        $errores[] = 'Uno de los servicios seleccionados no está disponible en este muelle.';
+                        break;
+                    }
+                }
+            }    
             //Comprobar que el barco pertenece al usuario logueado
             $usuario = Auth::user();
             if (!$usuario->embarcaciones->contains($embarcacion->id_embarcacion)) {
@@ -189,9 +214,9 @@ class ReservaController extends Controller
             ->with('success', "¡Reserva creada con éxito! Tu código de reserva es: {$nuevaReserva->codigo_reserva}. Estado: Pendiente de aprobación.");
     }
 
-         //***********************************
-     //  función para cancelar una reserva
-     //************************************
+    //***********************************
+    //  función para cancelar una reserva
+    //************************************
     public function cancelarReserva($id)
     {
         //Buscamos la reserva por su ID
@@ -213,6 +238,96 @@ class ReservaController extends Controller
         // redirigimos con mensaje de éxito
         return redirect()->route('cliente.dashboard')
             ->with('success', 'La reserva ' . $reserva->codigo_reserva . ' ha sido cancelada correctamente.');
+    }
+
+    //***********************************
+    //  función para editar una reserva siempre que esté en estado pendiente
+    //************************************
+    public function actualizarReservaCliente(Request $request, $id)
+    {
+        //comprobamos que la reserva existe
+        $reserva = Reserva::findOrFail($id);
+
+        // comprobamos uqe la reserva es del usuario logueado
+        if ($reserva->id_usuario !== Auth::id()) {
+            abort(403, 'No tienes permiso para modificar esta reserva.');
+        }
+
+        // comprobamos que la reserva todavía está en estado pendiente
+        if ($reserva->estado !== 'pendiente') {
+            return back()->withErrors(['error' => 'Solo puedes modificar reservas que estén pendientes de confirmación.'], 'editarReserva');
+        }
+
+        // usamos el modo de validación nativa de laravel
+        $validator = Validator::make($request->all(), [
+            'fecha_entrada' => 'required|date|after_or_equal:today',
+            'fecha_salida' => 'required|date|after_or_equal:fecha_entrada',
+            'id_embarcacion' => 'required|exists:embarcacion,id_embarcacion',
+        ], [
+            'fecha_entrada.after_or_equal' => 'La fecha de entrada no puede ser anterior a hoy.',
+            'fecha_salida.after_or_equal' => 'La fecha de salida debe ser posterior o igual a la de entrada.'
+        ]);
+
+        if ($validator->fails()) {
+            return back()
+                ->withErrors($validator, 'editarReserva')
+                ->withInput($request->all());
+        }
+
+        // comprobamos que el barco es del usuario
+        $barco = Embarcacion::findOrFail($request->id_embarcacion);
+        $esDelUsuario = $barco->usuarios()->where('usuario.id_usuario', Auth::id())->exists();
+        if (!$esDelUsuario) {
+            return back()->withErrors(['error' => 'La embarcación seleccionada no te pertenece.'], 'editarReserva');
+        }
+
+        // comprobamos que el barco cabe en el amarre nuevo elegido
+        if ($barco->eslora > $reserva->amarre->eslora_max || 
+            $barco->manga > $reserva->amarre->manga_max || 
+            $barco->calado > $reserva->amarre->calado_max) {
+            return back()->withErrors(['error' => 'La embarcación seleccionada es demasiado grande para este amarre.'], 'editarReserva');
+        }
+
+        // Comprobamos que el amarre está libre en las nuevas fechas (sin contar esta misma reserva)
+        $esPosibleReservar = 
+        //buscamos todas las reservas que tiene ese amarre    
+        Reserva::where('id_amarre', $reserva->id_amarre)
+        //excluimos nusetra propia reserva
+            ->where('id_reserva', '!=', $reserva->id_reserva)
+            //nos quedamos con aquellas que están pendientes o confirmadas
+            ->whereIn('estado', ['pendiente', 'confirmada'])
+            //filtramos por la fecha de entrda y de salida
+            ->where('fecha_entrada', '<=', $request->fecha_salida)
+            ->where('fecha_salida', '>=', $request->fecha_entrada)
+            ->exists();
+        // si encontramos una o más reservas que pasan el filtro significa que ya esta ocupada previamente   
+        if ($esPosibleReservar) {
+            return back()->withErrors(['error' => 'El amarre ya está ocupado en las fechas seleccionadas.'], 'editarReserva');
+        }
+
+        // recalculamos precio
+        $fechaEntrada = Carbon::parse($request->fecha_entrada);
+        $fechaSalida = Carbon::parse($request->fecha_salida);
+        $noches = $fechaEntrada->diffInDays($fechaSalida);
+        
+        // si la diferencia es 0 forzamos a 1 noche
+        if ($noches == 0) $noches = 1; 
+
+        // Sumamos el precio del amarre + los servicios que ya tenía contratados
+        $precioAmarre = $reserva->amarre->tarifa_base * $noches;
+        $precioServicios = $reserva->servicios()->sum('subtotal'); 
+        $nuevoTotal = $precioAmarre + $precioServicios;
+
+        //actualizamos la reserva
+        $reserva->update([
+            'fecha_entrada' => $request->fecha_entrada,
+            'fecha_salida' => $request->fecha_salida,
+            'id_embarcacion' => $request->id_embarcacion,
+            'precio_total' => $nuevoTotal,
+        ]);
+
+        //retornamos con un mensaje de éxito
+        return back()->with('success', "Tu reserva {$reserva->codigo_reserva} ha sido actualizada correctamente.");
     }
 
 }
