@@ -50,11 +50,9 @@
                                         @method('PATCH')
                                         <button type="submit" class="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-md text-xs font-bold transition">Aceptar</button>
                                     </form>
-                                    <form action="{{ route('admin.reserva.denegar', $reserva->id_reserva) }}" method="POST" onsubmit="return confirm('¿Denegar esta reserva?');">
-                                        @csrf
-                                        @method('PATCH')
-                                        <button type="submit" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-md text-xs font-bold transition">Denegar</button>
-                                    </form>
+                                    <button type="button"class="btn-denegar-reserva bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-md text-xs font-bold transition"
+                                        data-id="{{ $reserva->id_reserva }}"data-codigo="{{ $reserva->codigo_reserva }}">Denegar
+                                    </button>
                                     
                                     <!-- NUEVO: Botón para modificar la reserva -->
                                     <button type="button" 
@@ -106,6 +104,9 @@
                                     <span class="bg-green-100 text-green-800 px-2.5 py-1 rounded-full text-xs font-bold">Confirmada</span>
                                 @else
                                     <span class="bg-red-100 text-red-800 px-2.5 py-1 rounded-full text-xs font-bold">Cancelada</span>
+                                @if($reserva->observaciones)
+                                    <div class="text-xs text-slate-500 mt-1 italic">{{ $reserva->observaciones }}</div>
+                                @endif          
                                 @endif
                             </td>
                         </tr>
@@ -566,5 +567,32 @@
             </form>
         </div>
     </div>
+    <!-- ================================================= -->
+    <!-- MODAL PARA DENEGAR RESERVA CON MOTIVO             -->
+    <!-- ================================================= -->
+    <div id="modal-denegar-reserva" role="dialog" aria-modal="true" aria-label="Denegar reserva" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="bg-red-700 p-4 px-6 flex justify-between items-center text-white">
+                <h3 class="font-bold text-base">Denegar Reserva <span id="denegar-codigo-reserva" class="font-mono"></span></h3>
+                <button type="button" id="btn-cerrar-modal-denegar" class="text-white/80 hover:text-white text-2xl font-bold">&times;</button>
+            </div>
 
+            <form id="form-denegar-reserva" method="POST" class="p-6 space-y-4">
+                @csrf
+                @method('PATCH')
+
+                <div>
+                    <label for="motivo_rechazo" class="block text-xs font-bold text-slate-700 mb-1">Motivo del rechazo *</label>
+                    <textarea id="motivo_rechazo" name="motivo_rechazo" rows="3" required maxlength="500"
+                              placeholder="escribe aqui el motivo "
+                              class="w-full border-slate-300 rounded-lg text-sm focus:border-red-500 focus:ring-red-500"></textarea>
+                </div>
+
+                <div class="pt-2 flex gap-3">
+                    <button type="button" id="btn-cancelar-modal-denegar" class="w-1/3 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-2 rounded-lg text-sm transition">Cancelar</button>
+                    <button type="submit" class="w-2/3 bg-red-600 hover:bg-red-700 text-white font-semibold py-2 rounded-lg text-sm transition shadow-sm">Confirmar Denegación</button>
+                </div>
+            </form>
+        </div>
+    </div>
 @endsection

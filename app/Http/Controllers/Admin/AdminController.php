@@ -11,9 +11,24 @@ use App\Models\User;
 use App\Models\Muelle;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Controlador encargado de la gestión del backoffice administrativo.
+ *
+ * Administra reservas, amarres, usuarios e informes según el rol y
+ * muelle del usuario autenticado.
+ * 
+ * @author Rafael Morones Burgos
+ * @version 1.0
+ */
 class AdminController extends Controller
 {   
-        //Método para mostrar las reservas
+    //Método para mostrar las reservas
+    /**
+     * Muestra la vista principal del backoffice con reservas, 
+     * amarres, usuarios, muelles y datos iniciales de informe.
+     *
+     * @return \Illuminate\Contracts\View\View
+     */
     public function index()
     {
         $usuario = Auth::user();
@@ -87,6 +102,12 @@ class AdminController extends Controller
 
     
     //Método para gestionar las reservas
+    /**
+     * Confirma una reserva pendiente verificando los permisos del muelle si el usuario es empleado.
+     *
+     * @param int|string $id Identificador de la reserva.
+     * @return \Illuminate\Http\RedirectResponse
+     */
     public function aceptarReserva($id)
     {   
         //primero comprobamos si la reserva existe
@@ -105,20 +126,38 @@ class AdminController extends Controller
         return back()->with('success', "La reserva {$reserva->codigo_reserva} ha sido confirmada con éxito.");
     }
 
-    //Método para denergar las reservas
-    public function denegarReserva($id)
-    {   
+
+    //Método para denegar las reservas indicando motivo
+    /**
+     * Deniega una reserva registrando el motivo del rechazo en las observaciones.
+     *
+     * @param \Illuminate\Http\Request $request Petición HTTP con el motivo del rechazo.
+     * @param int|string $id Identificador de la reserva.
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function denegarReserva(Request $request, $id)
+    {
+        $request->validate([
+            'motivo_rechazo' => 'required|string|max:500',
+        ], [
+            'motivo_rechazo.required' => 'Debes indicar el motivo de la denegación.',
+            'motivo_rechazo.max' => 'El motivo no puede superar los 500 caracteres.',
+        ]);
+
         //primero comprobamos si la reserva existe
         $reserva = Reserva::findOrFail($id);
 
-        //  comprobamos que si es empleado, la reserva pertenezca a su muelle
+        // comprobamos que si es empleado, la reserva pertenezca a su muelle
         $usuario = Auth::user();
         if ($usuario->id_rol === 2 && $reserva->amarre->id_muelle !== $usuario->id_muelle) {
             return back()->withErrors(['error' => 'No tienes permiso para gestionar reservas de otro muelle.']);
         }
 
-        // cambiamos su estado
-        $reserva->update(['estado' => 'cancelada']);
+        // cambiamos su estado y guardamos el motivo en observaciones
+        $reserva->update([
+            'estado' => 'cancelada',
+            'observaciones' => 'Motivo rechazo: ' . $request->motivo_rechazo,
+        ]);
 
         //devolvemos la vista con un mensaje de éxito
         return back()->with('success', "La reserva {$reserva->codigo_reserva} ha sido denegada.");
@@ -126,6 +165,13 @@ class AdminController extends Controller
 
     
     //método para gestionar amarres
+    /**
+     * Actualiza el estado operativo de un amarre comprobando permisos y reservas activas.
+     *
+     * @param \Illuminate\Http\Request $request Petición HTTP con el nuevo estado del amarre.
+     * @param int|string $id Identificador del amarre.
+     * @return \Illuminate\Http\RedirectResponse
+     */
     public function actualizarEstadoAmarre(Request $request, $id)
     {   
         //validamos que el estado pertenezca a una de las opciones permitidas
@@ -162,6 +208,13 @@ class AdminController extends Controller
     }
 
     //método para actualizar el rol de un usuario
+    /**
+     * Actualiza el rol asignado a un usuario (reservado a administradores).
+     *
+     * @param \Illuminate\Http\Request $request Petición HTTP con el nuevo rol (`id_rol`).
+     * @param int|string $id Identificador del usuario.
+     * @return \Illuminate\Http\RedirectResponse|\Illuminate\Http\JsonResponse
+     */
     public function actualizarRol(Request $request, $id)
     {
         // Comprobamos que es Admin (Rol 3)
@@ -198,6 +251,13 @@ class AdminController extends Controller
     }
 
     //método para activar/desactivar un usuario
+    /**
+     * Alterna el estado activo/inactivo de un usuario (reservado a administradores).
+     *
+     * @param \Illuminate\Http\Request $request Petición HTTP actual.
+     * @param int|string $id Identificador del usuario.
+     * @return \Illuminate\Http\RedirectResponse|\Illuminate\Http\JsonResponse
+     */
     public function cambiarEstadoUsuario(Request $request, $id)
     {
         // Comprobamos que es Admin (Rol 3)
@@ -232,6 +292,12 @@ class AdminController extends Controller
     //****************************************************
     // Método para dar de alta un nuevo amarre (Solo Admin)
     //****************************************************
+    /**
+     * Valida y crea un nuevo amarre en el muelle indicado.
+     *
+     * @param \Illuminate\Http\Request $request Datos del formulario de alta del amarre.
+     * @return \Illuminate\Http\RedirectResponse
+     */
     public function storeAmarre(Request $request)
     {   
         //recibmos los datos a traves del formulario y validamos
@@ -298,6 +364,13 @@ class AdminController extends Controller
     //****************************************************
     // Método para modificar los datos y tarifa de un amarre (Solo Admin)
     //****************************************************
+    /**
+     * Modifica los datos, dimensiones, tarifa y estado de un amarre existente.
+     *
+     * @param \Illuminate\Http\Request $request Datos actualizados del amarre.
+     * @param int|string $id Identificador del amarre.
+     * @return \Illuminate\Http\RedirectResponse
+     */
     public function modificarAmarre(Request $request, $id)
     {
         $amarre = Amarre::findOrFail($id);
@@ -388,6 +461,12 @@ class AdminController extends Controller
     //****************************************************
     // Método para dar de baja / eliminar un amarre (Solo Admin)
     //****************************************************
+    /**
+     * Elimina físicamente un amarre o aplica baja lógica si tiene reservas históricas.
+     *
+     * @param int|string $id Identificador del amarre.
+     * @return \Illuminate\Http\RedirectResponse
+     */
     public function eliminarAmarre($id)
     {   
         //recibmos el id del amarre y comprobamos que exista
@@ -431,6 +510,12 @@ class AdminController extends Controller
     //****************************************************
     // Método para generar informes de reservas e ingresos
     //****************************************************
+    /**
+     * Genera los indicadores e informes de reservas confirmadas e ingresos por servicios en un rango de fechas.
+     *
+     * @param \Illuminate\Http\Request $request Petición HTTP con `fecha_inicio` y `fecha_fin` opcionales.
+     * @return \Illuminate\Contracts\View\View
+     */
     public function informes(Request $request)
     {
         $usuario = Auth::user();
@@ -456,7 +541,7 @@ class AdminController extends Controller
         $muelles = Muelle::where('activo', true)->orderBy('nombre')->get();
 
 
-          // guardamos las fechas elegidas por el usuario
+        // guardamos las fechas elegidas por el usuario
         // por defecto ponemos el mes actual por defecto
         $fecha_inicio = $request->input('fecha_inicio', date('Y-m-01')); // Primer día del mes
         $fecha_fin = $request->input('fecha_fin', date('Y-m-t'));      // Último día del mes
@@ -522,8 +607,15 @@ class AdminController extends Controller
         ))->with('seccion_activa', 'informes');
     }
 
-        //Método para modificar fechas y tarifa de una reserva (Admin/Empleado)
-        public function modificarReserva(Request $request, $id)
+    //Método para modificar fechas y tarifa de una reserva (Admin/Empleado)
+    /**
+     * Actualiza las fechas de entrada/salida y el precio total de una reserva.
+     *
+     * @param \Illuminate\Http\Request $request Petición HTTP con fechas y precio total.
+     * @param int|string $id Identificador de la reserva.
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function modificarReserva(Request $request, $id)
     {   
         //Comprobamos que existe la reserva
         $reserva = Reserva::findOrFail($id);

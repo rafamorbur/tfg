@@ -12,10 +12,24 @@ use Illuminate\Support\Facades\Validator;
 use Carbon\Carbon;          
 use Illuminate\Support\Str; 
 
+/**
+ * Controlador encargado de la gestión de reservas por parte de los usuarios.
+ *
+ * Permite crear nuevas reservas, consultar el formulario de alta, cancelar reservas
+ * y modificar reservas pendientes de confirmación.
+ * @author Rafael Morones Burgos
+ * @version 1.0
+ */
 class ReservaController extends Controller
 {   
     //Función para mostrar el formulario de reserva
     //la funcion recibe el parámetro id_amarre directamente de la url
+    /**
+     * Muestra el formulario para crear una reserva en un amarre concreto.
+     *
+     * @param int|string $id_amarre Identificador del amarre seleccionado.
+     * @return \Illuminate\Contracts\View\View|\Illuminate\Http\RedirectResponse
+     */
     public function create($id_amarre)
     {
         // Si no se ha logueado redirigimos al login
@@ -47,6 +61,12 @@ class ReservaController extends Controller
 
     //Creamos una función para guardar una nueva reserva en la BD
     //Usamos la clase Request para recibir los datos enviados por el formulario (además de cabeceras, cookies, archivos)
+    /**
+     * Valida los datos, comprueba disponibilidad y dimensiones, calcula el importe y guarda una nueva reserva.
+     *
+     * @param \Illuminate\Http\Request $request Petición HTTP con los datos del formulario de reserva.
+     * @return \Illuminate\Http\RedirectResponse
+     */
     public function store(Request $request)
     {
         // Con Validator::make revisamos que las reglas se cumplen sin lanzar excepción
@@ -217,6 +237,12 @@ class ReservaController extends Controller
     //***********************************
     //  función para cancelar una reserva
     //************************************
+    /**
+     * Cancela una reserva pendiente o confirmada perteneciente al usuario autenticado.
+     *
+     * @param int|string $id Identificador de la reserva.
+     * @return \Illuminate\Http\RedirectResponse
+     */
     public function cancelarReserva($id)
     {
         //Buscamos la reserva por su ID
@@ -227,9 +253,9 @@ class ReservaController extends Controller
             return back()->withErrors(['error' => 'No tienes permiso para cancelar esta reserva.']);
         }
 
-        // Inicialmente solo se pueden cancelar las pendientes
-        if ($reserva->estado !== 'pendiente') {
-            return back()->withErrors(['error' => 'Solo puedes cancelar reservas en estado pendiente.']);
+        // Se pueden cancelar reservas en estado pendiente o confirmada
+        if (!in_array($reserva->estado, ['pendiente', 'confirmada'])) {
+            return back()->withErrors(['error' => 'Solo puedes cancelar reservas en estado pendiente o confirmada.']);
         }
         
         // Actualizamos el estado a cancelada
@@ -243,6 +269,13 @@ class ReservaController extends Controller
     //***********************************
     //  función para editar una reserva siempre que esté en estado pendiente
     //************************************
+    /**
+     * Actualiza fechas y embarcación de una reserva pendiente y recalcula su importe total.
+     *
+     * @param \Illuminate\Http\Request $request Petición HTTP con las fechas y la embarcación actualizadas.
+     * @param int|string $id Identificador de la reserva.
+     * @return \Illuminate\Http\RedirectResponse
+     */
     public function actualizarReservaCliente(Request $request, $id)
     {
         //comprobamos que la reserva existe

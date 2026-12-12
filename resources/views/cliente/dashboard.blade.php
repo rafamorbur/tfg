@@ -45,22 +45,26 @@
                                 @else
                                     <span class="bg-red-100 text-red-800 px-2.5 py-1 rounded-full text-xs font-bold">Cancelada</span>
                                 @endif
+                                @if($reserva->observaciones)
+                                    <div class="text-xs text-slate-500 mt-1 italic">{{ $reserva->observaciones }}</div>
+                                @endif
                             </td>
                             <td class="p-4 font-bold">{{ $reserva->precio_total }} €</td>
                             <td class="p-4">
+                             @if(in_array($reserva->estado, ['pendiente', 'confirmada']))
+                            <div class="flex items-center gap-3">
                                 @if($reserva->estado === 'pendiente')
-                                    <div class="flex items-center gap-3">
-                                        <!-- Botón Editar-->
-                                        <button type="button" 
-                                                class="btn-editar-reserva-cliente text-amber-600 hover:text-amber-800 font-medium text-xs underline"
-                                                data-id="{{ $reserva->id_reserva }}"
-                                                data-entrada="{{ $reserva->fecha_entrada }}"
-                                                data-salida="{{ $reserva->fecha_salida }}"
-                                                data-embarcacion="{{ $reserva->id_embarcacion }}">
-                                            Editar
-                                        </button>
-
-                                        <!-- Formulario Cancelar -->
+                                    <!-- Botón Editar (solo mientras está pendiente) -->
+                                    <button type="button" 
+                                            class="btn-editar-reserva-cliente text-amber-600 hover:text-amber-800 font-medium text-xs underline"
+                                            data-id="{{ $reserva->id_reserva }}"
+                                            data-entrada="{{ $reserva->fecha_entrada }}"
+                                            data-salida="{{ $reserva->fecha_salida }}"
+                                            data-embarcacion="{{ $reserva->id_embarcacion }}">
+                                        Editar
+                                    </button>
+                                @endif
+                                        <!-- Formulario Cancelar (permitido en pendiente o confirmada) -->
                                         <form action="{{ route('cliente.reserva.cancelar', $reserva->id_reserva) }}" method="POST" class="form-cancelar-reserva">
                                             @csrf
                                             @method('PATCH')

@@ -8,11 +8,26 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\Reserva; 
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Controlador del Panel del Cliente.
+ * 
+ * Gestiona las vistas y operaciones de la zona privada del usuario (rol 1).
+ * Se encarga de cargar el historial de reservas, las embarcaciones del usuario
+ * y permitir la actualización de sus datos personales.
+ * 
+ * @author Rafael Morones Burgos
+ * @version 1.0
+ */
 class ClienteController extends Controller
 {   
-    //****************************************************
-    //método mostrar todas las reservas y embarcaciones
-    //******************************************************
+    /**
+     * Muestra el panel principal del cliente.
+     * 
+     * Recupera todas las reservas del usuario ordenadas por fecha y 
+     * el listado de sus embarcaciones registradas.
+     * 
+     * @return \Illuminate\View\View
+     */
     public function index()
     {
         // Buscamos las reservas del usuario logueado junto con sus embarcanciones y amarres actuales
@@ -29,11 +44,16 @@ class ClienteController extends Controller
 
     }
 
-    //****************************************************
-    //método para actualizar los datos del usuario
-    //******************************************************
-
-        public function updateDatos(Request $request)
+    /**
+     * Actualiza los datos personales del usuario autenticado.
+     * 
+     * Valida la información recibida (incluyendo la unicidad del correo electrónico)
+     * y actualiza el registro del usuario en la base de datos.
+     * 
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function updateDatos(Request $request)
     {
         $usuario = Auth::user();
 
@@ -68,6 +88,4 @@ class ClienteController extends Controller
         return redirect()->route('cliente.dashboard')
             ->with('success', 'Datos personales actualizados correctamente.');
     }
-     
-
 }

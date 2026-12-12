@@ -10,9 +10,23 @@ use App\Models\Muelle;
 use App\Models\Reserva;
 use App\Models\Amarre;
 
+/**
+ * Controlador principal de la zona pública.
+ *
+ * Gestiona la vista de inicio con muelles, amarres y predicción meteorológica,
+ * así como los endpoints de consulta de tiempo, detalles de muelle y filtrado de amarres.
+ * @author Rafael Morones Burgos
+ * @version 1.0
+ */
 class PrincipalController extends Controller
 {
     //Inyectamos el servicio como parámetro (inyección de dependencias)
+    /**
+     * Muestra la página principal con los muelles, el estado visual de sus amarres y la predicción de AEMET.
+     *
+     * @param \App\Services\AemetService $aemet Servicio de consulta meteorológica.
+     * @return \Illuminate\Contracts\View\View
+     */
     public function index(AemetService $aemet)
     {
         //Llamamos al método para obtener el tiempo
@@ -45,6 +59,13 @@ class PrincipalController extends Controller
     }
 
 
+    /**
+     * Obtiene la predicción meteorológica de AEMET para un código de municipio en formato JSON.
+     *
+     * @param string|int $codigo Código del municipio.
+     * @param \App\Services\AemetService $aemet Servicio de consulta meteorológica.
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function obtenerTiempoApi($codigo, AemetService $aemet)
     {
         // Pedimos a AEMET el tiempo del código de municipio que nos llega
@@ -54,6 +75,12 @@ class PrincipalController extends Controller
         return response()->json($tiempo);
     }
 
+    /**
+     * Devuelve en JSON los detalles de un muelle junto con sus servicios y el estado visual actual de sus amarres.
+     *
+     * @param int|string $id Identificador del muelle.
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function obtenerDetallesMuelle($id)
     {   
         //además de obtener los muelles obtenemos sus amarres y los servicios
@@ -86,6 +113,12 @@ class PrincipalController extends Controller
     }
 
     //Método para filtrar amarres
+    /**
+     * Filtra amarres disponibles según dimensiones y rango de fechas y devuelve los muelles compatibles en JSON.
+     *
+     * @param \Illuminate\Http\Request $request Petición HTTP con parámetros de consulta (`eslora`, `manga`, `calado`, `fecha_entrada`, `fecha_salida`).
+     * @return \Illuminate\Http\JsonResponse
+     */
         public function filtrarAmarres(Request $request)
     {   
         //recogemos todos los datos del filtro psados a través de la URL

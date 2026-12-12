@@ -8,42 +8,57 @@ use App\Models\Reserva;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator; 
 
+/**
+ * Controlador para la gestión de embarcaciones.
+ * 
+ * Permite al cliente autenticado registrar, modificar y eliminar
+ * sus propias embarcaciones, garantizando la validación de datos,
+ * la unicidad de matrículas y la protección de la integridad referencial.
+ * 
+ * @author Rafael Morones Burgos
+ * @version 1.0
+ */
 class EmbarcacionController extends Controller
 {
-    //****************************************************
-    //funcion para guardar una nueva embarcación
-    //****************************************************
-        public function store(Request $request)
-        {
-            // Creamos el validor; a partir de el verificamso que se cumplen las reglas
+    /**
+     * Almacena una nueva embarcación en la base de datos y la asocia
+     * al usuario autenticado como propietario.
+     * 
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function store(Request $request)
+    {
+        // Creamos el validor; a partir de el verificamso que se cumplen las reglas
         $validator = Validator::make($request->all(), [
-        'nombre' => 'required|string|max:100',
-        'matricula' => 'required|string|max:50|unique:embarcacion,matricula',
-        'eslora' => 'required|numeric|gt:0',
-        'manga' => 'required|numeric|gt:0',
-        'calado' => 'required|numeric|gt:0',
-        'tipo' => 'nullable|string|max:50',
-    ], [
-        // Errores personalizados
-        'matricula.unique' => 'Esta matrícula ya está registrada en el sistema.',
-        'nombre.required' => 'El nombre del barco es obligatorio.',
-        'eslora.required' => 'La eslora es obligatoria.',
-        'eslora.numeric' => 'La eslora debe ser un valor numérico.',
-        'eslora.gt' => 'La eslora debe ser mayor que 0.',
-        'manga.required' => 'La manga es obligatoria.',
-        'manga.numeric' => 'La manga debe ser un valor numérico.',
-        'manga.gt' => 'La manga debe ser mayor que 0.',
-        'calado.required' => 'El calado es obligatorio.',
-        'calado.numeric' => 'El calado debe ser un valor numérico.',
-        'calado.gt' => 'El calado debe ser mayor que 0.',
-    ]);
+            'nombre' => 'required|string|max:100',
+            'matricula' => 'required|string|max:50|unique:embarcacion,matricula',
+            'eslora' => 'required|numeric|gt:0',
+            'manga' => 'required|numeric|gt:0',
+            'calado' => 'required|numeric|gt:0',
+            'tipo' => 'nullable|string|max:50',
+        ], [
+            // Errores personalizados
+            'matricula.unique' => 'Esta matrícula ya está registrada en el sistema.',
+            'nombre.required' => 'El nombre del barco es obligatorio.',
+            'eslora.required' => 'La eslora es obligatoria.',
+            'eslora.numeric' => 'La eslora debe ser un valor numérico.',
+            'eslora.gt' => 'La eslora debe ser mayor que 0.',
+            'manga.required' => 'La manga es obligatoria.',
+            'manga.numeric' => 'La manga debe ser un valor numérico.',
+            'manga.gt' => 'La manga debe ser mayor que 0.',
+            'calado.required' => 'El calado es obligatorio.',
+            'calado.numeric' => 'El calado debe ser un valor numérico.',
+            'calado.gt' => 'El calado debe ser mayor que 0.',
+        ]);
 
         //si hay algun error lo mostramos y volvemos al formulario inmediatamente
-       if ($validator->fails()) {
+        if ($validator->fails()) {
             return back()
-        ->withErrors($validator, 'crearBarco') //creamos una array para los errores especificos de embarcacion
-        ->withInput();
-}
+                ->withErrors($validator, 'crearBarco') //creamos una array para los errores especificos de embarcacion
+                ->withInput();
+        }
+
         // Creamos el barco si todo va bien 
         $barco = Embarcacion::create([
             'nombre' => $request->nombre,
@@ -64,9 +79,15 @@ class EmbarcacionController extends Controller
             ->with('success', '¡Embarcación añadida con éxito!');
     }
 
-    //****************************************************
-    //funcion para editar una embarcación existente
-    //****************************************************
+    /**
+     * Actualiza los datos de una embarcación existente.
+     * 
+     * Valida que el barco pertenezca al usuario logueado antes de aplicar los cambios.
+     * 
+     * @param  \Illuminate\Http\Request  $request
+     * @param  int  $id  ID de la embarcación a modificar.
+     * @return \Illuminate\Http\RedirectResponse
+     */
     //laravel recibe los datos para editar a través de la clase Request además del identificar del barco
     public function update(Request $request, $id)
     {
@@ -115,9 +136,16 @@ class EmbarcacionController extends Controller
             ->with('success', '¡Embarcación modificada con éxito!');
     }
 
-    //****************************************************
-    //funcion para eliminar una embarcación existente
-    //****************************************************
+    /**
+     * Elimina una embarcación del sistema.
+     * 
+     * Comprueba que el usuario sea el propietario y que no existan reservas
+     * activas asociadas a ella. Si todo es correcto, se desvincula del usuario
+     * y se elimina el registro.
+     * 
+     * @param  int  $id  ID de la embarcación a eliminar.
+     * @return \Illuminate\Http\RedirectResponse
+     */
     public function destroy($id)
     {
         // Buscamos el barco por su ID que nos devolverá un error en caso de no existir

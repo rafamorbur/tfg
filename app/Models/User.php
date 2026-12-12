@@ -8,6 +8,29 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
+/**
+ * Modelo User (Usuario).
+ * 
+ * Representa a los usuarios de la plataforma (clientes, empleados y administradores).
+ * Gestiona la autenticación y las relaciones con roles, muelles, 
+ * embarcaciones (a través de la tabla pivote) y reservas.
+ * 
+ * @property int $id_usuario
+ * @property string $nombre
+ * @property string $apellidos
+ * @property string $email
+ * @property string $password
+ * @property string|null $telefono
+ * @property string $documento_tipo
+ * @property string $numero_documento
+ * @property string|null $direccion
+ * @property bool $activo
+ * @property int $id_rol
+ * @property int|null $id_muelle
+ * 
+ * @author Rafael Morones Burgos
+ * @version 1.0
+ */
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -61,22 +84,43 @@ class User extends Authenticatable
     }
 
     // --- RELACIONES ---
+
+    /**
+     * Obtiene el rol asociado al usuario.
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
     public function rol()
     {
         return $this->belongsTo(Rol::class, 'id_rol');
     }
 
+    /**
+     * Obtiene el muelle asignado al usuario (en caso de ser empleado).
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
     public function muelle()
     {
         return $this->belongsTo(Muelle::class, 'id_muelle');
     }
 
+    /**
+     * Obtiene las embarcaciones asociadas al usuario.
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
+     */
     public function embarcaciones()
     {
         return $this->belongsToMany(Embarcacion::class, 'usuario_embarcacion', 'id_usuario', 'id_embarcacion')
             ->withPivot('rol', 'fecha_asociacion');
     }
 
+    /**
+     * Obtiene las reservas realizadas por el usuario.
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
     public function reservas()
     {
         return $this->hasMany(Reserva::class, 'id_usuario');

@@ -218,4 +218,44 @@ document.addEventListener("DOMContentLoaded", function () {
             );
         }
     }
+    // ==========================================
+    // MODAL DENEGAR RESERVA CON MOTIVO
+    // ==========================================
+    let modalDenegarReserva = document.getElementById("modal-denegar-reserva");
+    let btnCerrarDenegar = document.getElementById("btn-cerrar-modal-denegar");
+    let btnCancelarDenegar = document.getElementById(
+        "btn-cancelar-modal-denegar",
+    );
+    let formDenegarReserva = document.getElementById("form-denegar-reserva");
+    let spanCodigoDenegar = document.getElementById("denegar-codigo-reserva");
+    let inputMotivoRechazo = document.getElementById("motivo_rechazo");
+    let botonesDenegarReserva = document.querySelectorAll(
+        ".btn-denegar-reserva",
+    );
+
+    if (modalDenegarReserva) {
+        botonesDenegarReserva.forEach((btn) => {
+            btn.addEventListener("click", function () {
+                let id = this.getAttribute("data-id");
+                let codigo = this.getAttribute("data-codigo");
+
+                formDenegarReserva.action = `/backoffice/reserva/${id}/denegar`;
+                if (spanCodigoDenegar) spanCodigoDenegar.textContent = codigo;
+                if (inputMotivoRechazo) inputMotivoRechazo.value = "";
+
+                modalDenegarReserva.classList.remove("hidden");
+            });
+        });
+
+        if (btnCerrarDenegar) {
+            btnCerrarDenegar.addEventListener("click", () =>
+                modalDenegarReserva.classList.add("hidden"),
+            );
+        }
+        if (btnCancelarDenegar) {
+            btnCancelarDenegar.addEventListener("click", () =>
+                modalDenegarReserva.classList.add("hidden"),
+            );
+        }
+    }
 });

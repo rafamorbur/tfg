@@ -5,12 +5,28 @@ namespace App\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 
+/**
+ * Comando de Artisan para realizar copias de seguridad de la base de datos.
+ * 
+ * Utiliza la herramienta nativa pg_dump de PostgreSQL para generar un archivo .sql
+ * con el volcado completo de la base de datos, almacenándolo en el directorio de 
+ * almacenamiento local. Además, incluye una política de retención para eliminar 
+ * copias antiguas y evitar que el disco se llene.
+ * 
+ * @author Rafael Morones Burgos
+ * @version 1.0
+ */
 class CopiaSeguridadBD extends Command
 {
     // creamos el nombre del comando a usar para realizar la copia de seguridad
     protected $signature = 'bd:copiaSeguridad';
     protected $description = 'Genera una copia de seguridad de la base de datos PostgreSQL';
 
+    /**
+     * Ejecuta el proceso de copia de seguridad.
+     * 
+     * @return void
+     */
     public function handle()
     {
         // decidimos donde se van a guardar las copias de seguridad
@@ -35,7 +51,7 @@ class CopiaSeguridadBD extends Command
         // Pasamos la contraseña como variable de entorno (Compatible con Windows)
         putenv("PGPASSWORD={$password}");
 
-        // Ruta absoluta al ejecutable de pg_dump (ajusta el 18 si tienes otra versión instalada)
+        // Ruta absoluta al ejecutable de pg_dump
         $rutaPgDump = 'C:\Program Files\PostgreSQL\18\bin\pg_dump.exe';
 
         // Preparamos el comando pg_dump 
@@ -55,6 +71,13 @@ class CopiaSeguridadBD extends Command
         }
     }
 
+    /**
+     * Elimina las copias de seguridad que superan el límite de días de retención.
+     * 
+     * @param  string  $carpeta  Ruta del directorio donde están las copias.
+     * @param  int  $diasRetencion  Número de días que se mantendrán los archivos.
+     * @return void
+     */
     // Función para borrar copias antiguas
     private function limpiarCopiasAntiguas($carpeta, $diasRetencion)
     {

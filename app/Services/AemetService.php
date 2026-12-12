@@ -6,7 +6,17 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
-//Creamos una clase dedicada para hacer peticiones a la api de AEMT
+/**
+ * Servicio de integración con la API OpenData de AEMET.
+ * 
+ * Se encarga de realizar las peticiones a la API meteorológica, 
+ * procesar los datos (incluyendo la limpieza de caracteres extraños),
+ * extraer la predicción del día actual y almacenar el resultado 
+ * en caché para optimizar el rendimiento y evitar bloqueos por exceso de peticiones.
+ * 
+ * @author Rafael Morones Burgos
+ * @version 1.0
+ */
 class AemetService
 {
     //Esta api se caracteriza por hacer 2 llamadas: para pedir la URL y para pedir los datos
@@ -14,6 +24,9 @@ class AemetService
     protected string $apiKey;
     protected string $baseUrl;
 
+    /**
+     * Inicializa el servicio cargando la clave API y la URL base desde la configuración.
+     */
     public function __construct()
     {
         // A dichos atribtios le asignamos:
@@ -22,7 +35,14 @@ class AemetService
     }
 
     /**
-     * ESta función por defecto obtiene la información del muncipio Málaga (Málaga)
+     * Obtiene la predicción meteorológica diaria para un municipio.
+     * 
+     * Implementa un sistema de caché de 30 minutos. Realiza la doble petición
+     * exigida por AEMET (primero metadatos, luego datos reales) y limpia el JSON
+     * antes de extraer los datos de temperaturas, viento y lluvia.
+     * 
+     * @param string $codigoMunicipio Código oficial de AEMET para el municipio (por defecto Málaga: 29067).
+     * @return array|null Retorna un array con los datos meteorológicos o null si hay un error.
      */
     public function getPrediccion(string $codigoMunicipio = '29067')
     {

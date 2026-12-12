@@ -7,6 +7,17 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Middleware VerificarRol.
+ * 
+ * Actúa como un portero de seguridad al tener un control de acceso basado en roles
+ * Comprueba que el usuario esté autenticado y que su rol coincida con los 
+ * roles autorizados para la ruta. Distingue entre peticiones web normales 
+ * y peticiones AJAX/JSON para devolver redirecciones o errores 403 según corresponda.
+ * 
+ * @author Rafael Morones Burgos
+ * @version 1.0
+ */
 class VerificarRol
 {
     /**
@@ -15,6 +26,11 @@ class VerificarRol
      * - verificar.rol:3      -> Solo Administrador (Rol 3)
      * - verificar.rol:2,3    -> Empleados (Rol 2) y Administrador (Rol 3)
      * - verificar.rol        -> Por defecto permite Empleados y Admin (retrocompatibilidad)
+     * 
+     * @param  \Illuminate\Http\Request  $request  Petición HTTP entrante.
+     * @param  \Closure  $next  Clausura para pasar al siguiente middleware o controlador.
+     * @param  string|int  ...$roles  Roles permitidos para la ruta (parámetros variables).
+     * @return \Symfony\Component\HttpFoundation\Response
      */
     //Request--> contiene la peticcion http entrante
     //closure--> deja pasar la petición al siguiente middleware o al controlador
